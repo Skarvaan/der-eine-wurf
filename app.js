@@ -18,7 +18,8 @@
 
 import { Auth, Gruppen, Werkstatt, Einladungen } from './speicher.js';
 import { REGELN } from './daten/regeln.js';
-import { regelListeHtml } from './daten/regeln-render.js';
+import { regelUebersichtHtml, karteHtml } from './daten/regeln-render.js';
+import { hausregelnAlsRegeln, hausregelKnopfZeichnen, hausregelFormularZeigen, hausregelLoeschen } from './hausregeln.js';
 import { starteCharakter, beendeCharakter, starteWerkstatt, neuerWerkstattCharakter } from './charakter.js';
 import { starteGeteilt, beendeGeteilt } from './geteilt.js';
 import { starteSL, beendeSL } from './sl.js';
@@ -561,6 +562,7 @@ function werkstattOeffnen(charakterId) {
   $('zone-knopf-geteilt').hidden = true;
   zoneWaehlen('zone-spieler');
   regelnZeichnen($('regel-suche')?.value || '');
+  hausregelBereichZeichnen();
 
   zeigeSchirm('schirm-app');
   starteWerkstatt(charakterId);
@@ -640,6 +642,7 @@ function gruppeOeffnen(gid) {
     // aus (siehe regelnZeichnen) — bei jedem Rollenwechsel neu
     // zeichnen, nicht nur beim allerersten Öffnen der Runde.
     regelnZeichnen($('regel-suche')?.value || '');
+    hausregelBereichZeichnen();
 
     if (ersterAufruf) {
       zoneWaehlen(sitzung.istSL ? 'zone-tisch' : 'zone-spieler');
@@ -737,13 +740,73 @@ function ansageZeigen(ansage) {
    REGELN
    ============================================================ */
 
+/* Welche Kapitel aufgeklappt sind, überlebt das Neuzeichnen.
+   regelnZeichnen läuft bei JEDER Änderung am Gruppendokument
+   (Hinweis der SL, neue Hausregel …); ohne das klappte einem das
+   gerade gelesene Kapitel unter den Fingern zu. */
+const offeneKapitel = new Set();
+
 function regelnZeichnen(filter = '') {
   // Einträge mit "nurSL" verraten Spielleitungswissen (wie man
   // improvisiert, wie Hinweise gelegt werden, …) — für Spieler
   // wäre das ein Spoiler auf die eigenen Tricks des Spielleiters.
   // Die Spielleitung selbst sieht hier bewusst mehr als Spieler.
-  const sichtbar = REGELN.filter(r => !r.nurSL || sitzung.istSL);
-  $('regel-liste').innerHTML = regelListeHtml(sichtbar, filter);
+  // Die Hausregeln der Runde hängen hinten an und landen dadurch
+  // in ihrem Kapitel hinter den festen Regeln.
+  const haus = hausregelnAlsRegeln(sitzung.gruppe);
+  const sichtbar = [...REGELN.filter(r => !r.nurSL || sitzung.istSL), ...haus];
+  const optionen = { hausregelKnoepfe: sitzung.istSL };
+
+  const liste = $('regel-liste');
+  liste.innerHTML = hausregelSammlungHtml(haus, optionen) + regelUebersichtHtml(sichtbar, filter, optionen);
+
+  liste.querySelectorAll('.klapp-kapitel').forEach(d => {
+    if (offeneKapitel.has(d.dataset.kapitel)) d.open = true;
+    d.addEventListener('toggle', () => {
+      if (d.open) offeneKapitel.add(d.dataset.kapitel); else offeneKapitel.delete(d.dataset.kapitel);
+    });
+  });
+  const sammlung = liste.querySelector('.hausregel-sammlung');
+  if (sammlung && offeneKapitel.has('__haus')) sammlung.open = true;
+  sammlung?.addEventListener('toggle', () => {
+    if (sammlung.open) offeneKapitel.add('__haus'); else offeneKapitel.delete('__haus');
+  });
+
+  // Achtung: data-hausregel-aendern landet als dataset.hausregelAendern
+  liste.querySelectorAll('[data-hausregel-aendern]').forEach(k => k.addEventListener('click', () => {
+    const h = (sitzung.gruppe?.hausregeln || []).find(x => x.id === k.dataset.hausregelAendern);
+    if (!h) return;
+    hausregelFormularZeigen($('hausregel-sl'), h);
+    $('hausregel-sl').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }));
+  liste.querySelectorAll('[data-hausregel-weg]').forEach(k =>
+    k.addEventListener('click', () => hausregelLoeschen(k.dataset.hausregelWeg)));
+
+  const alleAuf = !!liste.querySelector('.klapp-kapitel');
+  $('regel-alle-auf').hidden = !alleAuf;
+  $('regel-alle-zu').hidden = !alleAuf;
+}
+
+/** Alle Hausregeln der Runde gesammelt oben, zusätzlich zu ihrem
+    Platz im Kapitel: So sieht man auf einen Blick, was in DIESER
+    Runde anders ist als im Regelwerk. */
+function hausregelSammlungHtml(haus, optionen) {
+  if (!haus.length) return '';
+  return `
+    <details class="karte hausregel-sammlung">
+      <summary><span class="hausregel-marke">Hausregeln</span>
+        <b>Was in dieser Runde gilt</b><span class="klapp-zahl">${haus.length}</span></summary>
+      ${haus.map(h => `<div class="hausregel-zeile"><span class="hausregel-kapitel">${sicher(h.gruppe)}</span>
+        ${karteHtml(h, optionen)}</div>`).join('')}
+    </details>`;
+}
+
+/** Den Baukasten für die SL einblenden (nur in einer Runde). */
+function hausregelBereichZeichnen() {
+  const bereich = $('hausregel-sl');
+  if (!bereich) return;
+  if (!sitzung.istSL || !sitzung.gruppe) { bereich.innerHTML = ''; return; }
+  if (!bereich.querySelector('.hausregel-formular')) hausregelKnopfZeichnen(bereich);
 }
 
 /* Schnellwahl über der Regelliste: die Fragen, die am Tisch am
@@ -763,6 +826,22 @@ const REGEL_SCHNELLWAHL = [
 
 function regelnAufbauen() {
   regelnZeichnen();
+
+  // Alle Kapitel auf- oder zuklappen (z. B. um am PC zu blättern)
+  $('regel-alle-auf').addEventListener('click', () => {
+    $$('#regel-liste .klapp-kapitel').forEach(d => { d.open = true; });
+  });
+  $('regel-alle-zu').addEventListener('click', () => {
+    $$('#regel-liste details').forEach(d => { d.open = false; });
+  });
+
+  // Der Spieltisch schickt „hausregel-neu“, wenn die SL dort auf
+  // „Hausregel aufschreiben“ tippt: Das Formular lebt hier.
+  document.addEventListener('hausregel-neu', () => {
+    zoneWaehlen('zone-regeln');
+    hausregelFormularZeigen($('hausregel-sl'));
+    $('hausregel-sl').scrollIntoView({ block: 'start' });
+  });
   $('regel-suche').addEventListener('input', e => regelnZeichnen(e.target.value));
 
   const leiste = $('regel-schnell');

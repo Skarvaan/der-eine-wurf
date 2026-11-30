@@ -294,6 +294,19 @@ export const Gruppen = {
    * Auch Eingeladene können das Gruppendokument lesen.
    * text = '' entfernt die Ansage.
    */
+  /**
+   * Hausregeln der Runde: [{ id, gruppe, titel, text, zeit }].
+   * Liegen als Liste im Gruppendokument, aus demselben Grund wie
+   * die Ansage: Alle Mitglieder lesen es ohnehin mit, und laut
+   * firestore.rules schreibt es nur die SL. Eine eigene Sammlung
+   * bräuchte eine neue Regel und ein weiteres Abo pro Gerät.
+   * Es wird immer die ganze Liste geschrieben; bei einer Handvoll
+   * Hausregeln ist das kleiner als jede Alternative.
+   */
+  async hausregelnSetzen(gid, liste) {
+    await updateDoc(doc(db, 'gruppen', gid), { hausregeln: liste });
+  },
+
   async ansageSetzen(gid, text) {
     await updateDoc(doc(db, 'gruppen', gid), {
       ansage: text ? { text, zeit: Date.now() } : null

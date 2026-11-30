@@ -40,6 +40,7 @@ geteilt.js            Zone „Gemeinsam“
 sl.js                 Zone „Spielleitung“ (Vorbereitung: Fall, Welt, Tabellen, Runde)
 spieltisch.js         Zone „Spieltisch“ — nur SL, ersetzt dort „Mein
                       Charakter“: Gruppe, NSC/Gegner, Festhalten, Spickzettel
+hausregeln.js         Hausregel-Baukasten der SL (Formular in Zone „Regeln“)
 regelwerk.js          Bootstrapt die öffentliche Seite regelwerk.html
 daten/regeln.js       Die Regeltexte (Datenquelle)
 daten/regeln-render.js  Baut daraus HTML — von app.js UND regelwerk.js
@@ -189,6 +190,24 @@ Der **Hinweis oben** (Häkchen beim Festhalten) steht im Gruppendokument als `an
 (`Gruppen.ansageSetzen`), app.js zeigt sie als Banner über allen Zonen;
 × merkt sich die `zeit` in `localStorage['dew:ansageGesehen']`. Nichts
 Geheimes hinein: Das Gruppendokument lesen auch Eingeladene.
+
+## Regelübersicht und Hausregeln
+
+Die Zone „Regeln“ zeigt `regelUebersichtHtml()` (regeln-render.js):
+Kapitel und Regeln als `<details>` zum Aufklappen, mit einem Satz
+Vorschau. Mit Suchtext gibt es die volle Trefferliste. Offene Kapitel
+merkt sich app.js (`offeneKapitel`), weil jede Änderung am
+Gruppendokument neu zeichnet. Die öffentliche regelwerk.html nutzt
+weiter `regelListeHtml()`.
+
+**Hausregeln** liegen im Gruppendokument als `hausregeln: [{ id,
+gruppe, titel, text, zeit }]` (`Gruppen.hausregelnSetzen`, nur SL darf
+schreiben, keine neue Firestore-Regel nötig). `hausregelnAlsRegeln()`
+macht daraus normale Regeleinträge mit `hausregel: true`; sie stehen
+im gewählten Kapitel hinter den festen Regeln und gesammelt oben.
+Kapitel zur Auswahl: alle für Spieler sichtbaren plus „Sonstiges“.
+Das Formular lebt in `#hausregel-sl`; der Spieltisch springt per
+Ereignis `hausregel-neu` dorthin.
 
 ## Konto — Name, E-Mail, Passwort
 

@@ -237,8 +237,8 @@
          ==================================================== -->
     <section id="zone-regeln" class="ansicht">
       <div class="karte">
-        <div class="karte-kopf"><h2>Regeln nachschlagen</h2>
-          <span class="hinweis">Die vollständige Kurzfassung zum Nachschlagen am Tisch — durchsuchbar.</span></div>
+        <div class="karte-kopf"><h2>Regelübersicht</h2>
+          <span class="hinweis">Alle Regeln nach Kapiteln. Antippen klappt auf. Hausregeln eurer Runde stehen im passenden Kapitel und gesammelt ganz oben.</span></div>
         <label class="feld">
           <span>Suchen</span>
           <input type="search" id="regel-suche" placeholder="z. B. Manöver, Stabilität, angeschlagen">
@@ -247,6 +247,12 @@
       <!-- Schnellwahl: die Regeln, nach denen am Tisch am
            häufigsten gefragt wird. Füllt app.js (regelnAufbauen). -->
       <div class="ansage-vorlagen regel-schnell" id="regel-schnell"></div>
+      <!-- Hausregel-Baukasten, nur für die SL (hausregeln.js) -->
+      <div id="hausregel-sl" class="hausregel-sl"></div>
+      <div class="regel-klapp-werkzeuge">
+        <button type="button" class="knopf-klein" id="regel-alle-auf">Alle Kapitel aufklappen</button>
+        <button type="button" class="knopf-klein" id="regel-alle-zu">Alle zuklappen</button>
+      </div>
       <div id="regel-liste"></div>
     </section>
 

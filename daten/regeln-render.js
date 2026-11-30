@@ -248,10 +248,18 @@ function beispieleHtml(beispiele) {
   }).join('');
 }
 
-export function karteHtml(r) {
+/**
+ * Eine Regelkarte. Optionen:
+ *   ohneTitel        Titel weglassen (in der Übersicht steht er schon
+ *                    in der Zeile zum Aufklappen)
+ *   hausregelKnoepfe Ändern/Löschen an Hausregeln zeigen. Wer das
+ *                    darf, entscheidet der AUFRUFER (nur die SL);
+ *                    diese Datei kennt keine Rollen.
+ */
+export function karteHtml(r, { ohneTitel = false, hausregelKnoepfe = false } = {}) {
   return `
-    <article class="regel-karte">
-      <h3 class="regel-titel">${sicher(r.titel)}</h3>
+    <article class="regel-karte${r.hausregel ? ' hausregel' : ''}">
+      ${ohneTitel ? '' : `<h3 class="regel-titel">${sicher(r.titel)}${r.hausregel ? ' <span class="hausregel-marke">Hausregel</span>' : ''}</h3>`}
       ${r.kurz      ? `<p class="regel-kurz">${text(r.kurz)}</p>` : ''}
       ${r.formel    ? `<div class="formel">${sicher(r.formel)}</div>` : ''}
       ${r.skala     ? skalaHtml(r.skala) : ''}
@@ -265,7 +273,73 @@ export function karteHtml(r) {
       ${r.warnung   ? warnungHtml(r.warnung) : ''}
       ${r.merke     ? merkeHtml(r.merke) : ''}
       ${r.beispiele ? beispieleHtml(r.beispiele) : ''}
+      ${r.hausregel ? `<p class="hausregel-fuss">Am Tisch beschlossen${r.datum ? ' am ' + sicher(r.datum) : ''}.
+        ${hausregelKnoepfe ? `<button type="button" class="knopf-klein" data-hausregel-aendern="${sicher(r.id)}">Ändern</button>
+        <button type="button" class="knopf-klein knopf-gefahr" data-hausregel-weg="${sicher(r.id)}">Löschen</button>` : ''}</p>` : ''}
     </article>`;
+}
+
+/* Eine Zeile Vorschau für die zugeklappte Regel: der kurze Satz,
+   sonst der erste Punkt, sonst der Merksatz. Ohne **, weil die
+   Vorschau reiner Text ist. */
+function vorschau(r) {
+  const roh = r.kurz || r.formel || r.punkte?.[0]?.text || r.stufen?.[0]?.text
+    || r.schritte?.[0]?.text || r.merke || r.warnung?.text || '';
+  return String(roh).replace(/\*\*/g, '');
+}
+
+/**
+ * Die Regelübersicht für den Spielbereich: Kapitel und Regeln zum
+ * Aufklappen. Zugeklappt sieht man auf einen Blick, WAS es alles
+ * gibt (Titel plus ein Satz), und klappt nur auf, was man gerade
+ * braucht. Mit Suchtext gibt es stattdessen die volle Trefferliste,
+ * denn wer sucht, will den Inhalt sofort sehen.
+ *
+ * Hausregeln sind ganz normale Einträge mit hausregel: true und
+ * stehen in ihrem Kapitel hinter den festen Regeln.
+ */
+export function regelUebersichtHtml(sichtbar, suche = '', optionen = {}) {
+  if (suche.trim()) {
+    const s = suche.trim().toLowerCase();
+    const treffer = sichtbar.filter(r => suchText(r).includes(s));
+    if (!treffer.length) return regelListeHtml(sichtbar, suche);
+    return `<p class="regel-zaehler">${treffer.length} Treffer für „${sicher(suche.trim())}“</p>`
+      + regelGruppen(sichtbar).map(gruppe => {
+        const eintraege = treffer.filter(r => r.gruppe === gruppe);
+        if (!eintraege.length) return '';
+        return `<section class="regel-kapitel">
+          <header class="kapitel-kopf"><span class="kapitel-icon">${symbol(GRUPPEN_SYMBOLE[gruppe] || 'wuerfel')}</span>
+            <div class="kapitel-kopf-text"><h2>${sicher(gruppe)}</h2></div></header>
+          ${eintraege.map(r => karteHtml(r, optionen)).join('')}</section>`;
+      }).join('');
+  }
+
+  return regelGruppen(sichtbar).map(gruppe => {
+    const eintraege = sichtbar.filter(r => r.gruppe === gruppe);
+    const haus = eintraege.filter(r => r.hausregel).length;
+    const info = GRUPPEN_INFO[gruppe];
+    return `
+      <details class="klapp-kapitel" data-kapitel="${sicher(gruppe)}">
+        <summary>
+          <span class="kapitel-icon">${symbol(GRUPPEN_SYMBOLE[gruppe] || 'wuerfel')}</span>
+          <span class="klapp-kapitel-text">
+            <b>${sicher(gruppe)}</b>
+            ${info ? `<small>${sicher(info)}</small>` : ''}
+          </span>
+          <span class="klapp-zahl">${eintraege.length}${haus ? ` <em>· ${haus} Haus</em>` : ''}</span>
+        </summary>
+        <div class="klapp-inhalt">
+          ${eintraege.map(r => `
+            <details class="klapp-regel${r.hausregel ? ' hausregel' : ''}">
+              <summary>
+                <b>${sicher(r.titel)}${r.hausregel ? ' <span class="hausregel-marke">Hausregel</span>' : ''}</b>
+                <small>${sicher(vorschau(r))}</small>
+              </summary>
+              ${karteHtml(r, { ...optionen, ohneTitel: true })}
+            </details>`).join('')}
+        </div>
+      </details>`;
+  }).join('');
 }
 
 /**

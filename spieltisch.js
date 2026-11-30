@@ -149,6 +149,7 @@ function zeichnen() {
       <a href="#tisch-notieren">Notieren</a>
       <a href="#tisch-erfinden">Erfinden</a>
       <a href="#tisch-spick">Spickzettel</a>
+      <a href="#tisch-hausregeln">Hausregeln</a>
     </div>
     ${gruppeHtml()}
     ${szeneHtml()}
@@ -157,7 +158,8 @@ function zeichnen() {
       ${notierenHtml()}
     </div>
     ${erfindenHtml()}
-    ${spickHtml()}`;
+    ${spickHtml()}
+    ${hausregelnHtml()}`;
 
   binde(behaelter);
 }
@@ -400,6 +402,22 @@ function spickHtml() {
     </div>`;
 }
 
+/* ------------------------------------------------------------
+   Hausregeln (das Formular selbst lebt in der Zone „Regeln“)
+   ------------------------------------------------------------ */
+
+function hausregelnHtml() {
+  const liste = sitzung.gruppe?.hausregeln || [];
+  return `
+    <div class="karte" id="tisch-hausregeln">
+      <div class="karte-kopf"><h2>Hausregeln</h2>
+        <span class="hinweis">Am Tisch etwas beschlossen? Aufschreiben, dann gilt es beim nächsten Mal genauso. Alle sehen es in der Regelübersicht.</span></div>
+      ${liste.length ? `<ul class="liste">${liste.map(h => `<li><span style="flex:1;min-width:0">
+        <b>${sicher(h.titel || 'Hausregel')}</b> <span class="leise" style="font-size:13px">· ${sicher(h.gruppe || '')}</span></span></li>`).join('')}</ul>` : ''}
+      <button type="button" class="knopf knopf-haupt" id="btn-tisch-hausregel">Hausregel aufschreiben</button>
+    </div>`;
+}
+
 /* ============================================================
    EREIGNISSE
    ============================================================ */
@@ -561,6 +579,9 @@ function binde(behaelter) {
     erfunden = null;
     status(`${name} steht jetzt bei NSC und Gegner`);
   });
+
+  $('btn-tisch-hausregel')?.addEventListener('click', () =>
+    document.dispatchEvent(new CustomEvent('hausregel-neu')));
 
   // --- Spickzettel ---
   behaelter.querySelectorAll('[data-spick]').forEach(k => k.addEventListener('click', () => {
