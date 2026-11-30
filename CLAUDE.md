@@ -37,7 +37,9 @@ app.js               Anmeldung, Runden, Rollen, Zonen, Würfelleiste,
 speicher.js           Die EINZIGE Datei mit Firestore-Code
 charakter.js          Zone „Mein Charakter“
 geteilt.js            Zone „Gemeinsam“
-sl.js                 Zone „Spielleitung“
+sl.js                 Zone „Spielleitung“ (Vorbereitung: Fall, Welt, Tabellen, Runde)
+spieltisch.js         Zone „Spieltisch“ — nur SL, ersetzt dort „Mein
+                      Charakter“: Gruppe, NSC/Gegner, Ansage, Spickzettel
 regelwerk.js          Bootstrapt die öffentliche Seite regelwerk.html
 daten/regeln.js       Die Regeltexte (Datenquelle)
 daten/regeln-render.js  Baut daraus HTML — von app.js UND regelwerk.js
@@ -163,6 +165,19 @@ per `get()`, dass der Code zu genau dieser Runde gehört. app.js
 merkt den Code beim Laden in `localStorage['dew:einladungsCode']`
 (überlebt Anmeldung/Registrierung), eingelöst wird er per Knopf auf
 der Rundenwahl. SL-Oberfläche: Tab „Runde“, Karte „Einladungslink“.
+
+## Spieltisch und Ansage — für die SL während des Spiels
+
+Die SL sieht in ihrer Runde statt „Mein Charakter“ die Zone
+„Spieltisch“ (`gruppeOeffnen()` in app.js schaltet die Zonenknöpfe um;
+charakter.js startet für die SL gar nicht). NSC liegen in `sl` als
+`typ: 'nsc'` mit `stufe` (person/schwach/normal/stark/monster), `lp`,
+`lpMax`, `notiz`, `aus`, `nr`. Die Gegnerwerte liest spieltisch.js aus
+der Tabelle „Gegner“ in `daten/regeln.js`, nicht doppelt pflegen.
+Die **Ansage** steht im Gruppendokument als `ansage: { text, zeit }`
+(`Gruppen.ansageSetzen`), app.js zeigt sie als Banner über allen Zonen;
+× merkt sich die `zeit` in `localStorage['dew:ansageGesehen']`. Nichts
+Geheimes hinein: Das Gruppendokument lesen auch Eingeladene.
 
 ## Konto — Name, E-Mail, Passwort
 

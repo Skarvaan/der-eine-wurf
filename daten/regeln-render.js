@@ -248,7 +248,7 @@ function beispieleHtml(beispiele) {
   }).join('');
 }
 
-function karteHtml(r) {
+export function karteHtml(r) {
   return `
     <article class="regel-karte">
       <h3 class="regel-titel">${sicher(r.titel)}</h3>

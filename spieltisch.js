@@ -1,0 +1,549 @@
+/* ============================================================
+   ZONE „SPIELTISCH“ — nur für die Spielleitung
+   ============================================================
+
+   Die SL spielt in ihrer Runde meist keinen eigenen Charakter.
+   Statt „Mein Charakter“ bekommt sie deshalb diese Zone: alles,
+   was sie WÄHREND des Spiels mit einem Tipp erreichen muss.
+
+     gruppe     LP, Stabilität, Schicksal und Zustand aller Figuren
+     szene      NSC und Gegner mit Werten aus der Gegnertabelle,
+                LP-Zähler, Angriff und Initiative auf Knopfdruck
+     ansage     Eine Nachricht, die oben bei allen Spielenden
+                erscheint („Würfelt Initiative“)
+     notieren   Festlegung in den aktuellen Fall schreiben
+                („Einmal gesagt, bleibt gesagt“)
+     erfinden   Kombiwürfe aus den Tabellen, Ergebnis direkt als
+                NSC übernehmen
+     spick      Die Regeln, die man mitten in der Szene braucht
+
+   Die Vorbereitung (Fall, Welt, Tabellen, Runde) bleibt in der
+   Zone „Spielleitung“ (sl.js). Getrennt, damit der Spieltisch
+   kurz bleibt und auf dem Handy nicht zur endlosen Seite wird.
+
+   NSC liegen in der Sammlung "sl" (typ: 'nsc'). Spieler dürfen
+   die laut firestore.rules gar nicht lesen, also darf hier auch
+   Geheimes stehen. „Freigeben“ legt wie in der Welt eine
+   gekürzte KOPIE in "geteilt" an.
+   ============================================================ */
+
+import { SLNotizen, Charaktere, Geteilt, Gruppen } from './speicher.js';
+import { $, sicher, status, sitzung, merkeAbo, zufall, wuerfel, nutzerTippt } from './app.js';
+import { REGELN } from './daten/regeln.js';
+import { karteHtml } from './daten/regeln-render.js';
+import { TABELLEN, KOMBIS } from './daten/tabellen.js';
+
+/* ------------------------------------------------------------
+   Gegnerstufen — aus der Tabelle „Gegner“ in daten/regeln.js
+   gelesen, damit eine Änderung im Regelwerk hier mitkommt.
+   „fällt beim ersten Treffer“ wird zu 1 LP, „40, ist zweimal
+   pro Runde dran“ zu 40 LP plus Vermerk.
+   ------------------------------------------------------------ */
+const STUFEN = (() => {
+  const zeilen = REGELN.find(r => r.titel === 'Gegner')?.tabelle?.zeilen || [];
+  const stufen = {};
+  zeilen.forEach(([name, vt, angriff, schaden, lp]) => {
+    const zahl = parseInt(lp, 10);
+    stufen[name.toLowerCase()] = {
+      name, vt: parseInt(vt, 10), angriff: parseInt(angriff, 10), schaden,
+      lp: Number.isNaN(zahl) ? 1 : zahl,
+      vermerk: Number.isNaN(zahl) ? lp : lp.replace(/^\d+,?\s*/, '')
+    };
+  });
+  return stufen;
+})();
+
+/* Spickzettel: Regeln, die mitten in der Szene gebraucht werden.
+   Die Reihenfolge folgt der Häufigkeit am Tisch. */
+const SPICKZETTEL = [
+  ['SG festlegen',    'Den SG in zwei Sekunden festlegen'],
+  ['Ergebnisse',      'Vier Ergebnisse statt zwei'],
+  ['Vorteil',         'Vorteil und Nachteil'],
+  ['Gegner',          'Gegner'],
+  ['Kampfaktionen',   'Aktionen im Kampf'],
+  ['Waffen',          'Waffen und Rüstung'],
+  ['Gefahren',        'Stürze, Feuer und andere Gefahren'],
+  ['Heilung',         'Heilung'],
+  ['Lebenspunkte',    'Lebenspunkte'],
+  ['Schreckmomente',  'Stabilität und Schreckmomente'],
+  ['Nerven reißen',   'Wenn die Nerven reißen'],
+  ['Feststecken',     'Wenn die Gruppe feststeckt']
+];
+
+/* Häufige Ansagen als Knöpfe, damit man am Tisch nicht tippt */
+const ANSAGE_VORLAGEN = [
+  'Würfelt Initiative: W20 + Wahrnehmung.',
+  'Schreckwurf: Wille + Widerstand gegen 15.',
+  'Alle würfeln Wahrnehmung.',
+  'Kurze Pause.',
+  'Speichert eure Charaktere.'
+];
+
+let gid = null;
+let charaktere = [];
+let notizen = [];
+let abos = [];
+let zeichnenAusstehend = false;
+let gruppeGebunden = false;
+
+// Nur auf diesem Gerät: welcher Spickzettel offen ist, letzte
+// Würfelergebnisse je NSC, letzter Kombiwurf.
+let offenerSpick = null;
+const letzteWuerfe = {};      // nscId → Text
+let initiative = null;        // Text der letzten Gegner-Initiative
+let erfunden = null;          // [{ label, wert }]
+
+function zeichnenSicher() {
+  if (nutzerTippt()) { zeichnenAusstehend = true; return; }
+  zeichnenAusstehend = false;
+  zeichnen();
+}
+
+document.addEventListener('focusout', () => {
+  setTimeout(() => {
+    if (zeichnenAusstehend && !nutzerTippt()) zeichnenSicher();
+  }, 120);
+});
+
+export function beendeSpieltisch() {
+  abos.forEach(f => { try { f(); } catch (e) {} });
+  abos = [];
+  charaktere = []; notizen = [];
+  gid = null;
+}
+
+export function starteSpieltisch(gruppenId) {
+  beendeSpieltisch();
+  gid = gruppenId;
+  const a1 = Charaktere.abonnieren(gid, (liste) => { charaktere = liste; zeichnenSicher(); });
+  const a2 = SLNotizen.abonnieren(gid, (liste) => { notizen = liste; zeichnenSicher(); });
+  abos = [a1, a2];
+  abos.forEach(merkeAbo);
+  // Nur einmal anmelden: starteSpieltisch läuft bei jedem
+  // Rundenwechsel erneut, der Zuhörer soll sich nicht stapeln.
+  if (!gruppeGebunden) {
+    document.addEventListener('gruppe-geaendert', zeichnenSicher);
+    gruppeGebunden = true;
+  }
+  zeichnen();
+}
+
+/* ============================================================
+   ZEICHNEN
+   ============================================================ */
+
+function zeichnen() {
+  const behaelter = $('tisch-bereich');
+  if (!behaelter || !gid || !sitzung.istSL) return;
+
+  behaelter.innerHTML = `
+    <div class="sprungleiste" role="navigation" aria-label="Spieltisch">
+      <a href="#tisch-gruppe">Gruppe</a>
+      <a href="#tisch-szene">NSC und Gegner</a>
+      <a href="#tisch-ansage">Ansage</a>
+      <a href="#tisch-notieren">Notieren</a>
+      <a href="#tisch-erfinden">Erfinden</a>
+      <a href="#tisch-spick">Spickzettel</a>
+    </div>
+    ${gruppeHtml()}
+    ${szeneHtml()}
+    <div class="bogen-gitter">
+      ${ansageHtml()}
+      ${notierenHtml()}
+    </div>
+    ${erfindenHtml()}
+    ${spickHtml()}`;
+
+  binde(behaelter);
+}
+
+/* ------------------------------------------------------------
+   Die Gruppe auf einen Blick
+   ------------------------------------------------------------ */
+
+function gruppeHtml() {
+  if (!charaktere.length) {
+    return `<div class="karte" id="tisch-gruppe"><div class="karte-kopf"><h2>Die Gruppe</h2></div>
+      <p class="hinweis-schild">Noch keine Charaktere. Spielende laden: Spielleitung → Runde → Einladungslink.</p></div>`;
+  }
+  const sortiert = [...charaktere].sort((a, b) => (a.name || '').localeCompare(b.name || '', 'de'));
+  return `
+    <div class="karte" id="tisch-gruppe">
+      <div class="karte-kopf"><h2>Die Gruppe</h2>
+        <span class="hinweis">Aktualisiert sich von selbst, wenn jemand LP oder Stabilität ändert. Alle Werte stehen unter Spielleitung → Charaktere.</span></div>
+      <div class="gruppen-tafel">
+        ${sortiert.map(c => {
+          const lpMax   = 10 + (c.attribute?.koerper || 0) * 2 + (c.bonusLp || 0);
+          const stabMax = 10 + (c.attribute?.wille || 0) * 2 + (c.bonusStab || 0);
+          const vt      = 10 + (c.attribute?.geschick || 0) + (c.fertigkeiten?.nahkampf || 0);
+          const lp = c.lp ?? lpMax, stab = c.stab ?? stabMax;
+          const marken = [
+            !c.fertig ? '<span class="zustand warnung">im Baukasten</span>' : '',
+            lp <= 0 ? '<span class="zustand gefahr">am Boden</span>'
+              : lp <= Math.floor(lpMax / 2) ? '<span class="zustand warnung">angeschlagen</span>' : '',
+            stab <= 0 ? '<span class="zustand gefahr">gebrochen</span>'
+              : stab <= Math.floor(stabMax / 2) ? '<span class="zustand warnung">erschüttert</span>' : '',
+            c.wesen ? '<span class="marke indiz">Wesen</span>' : ''
+          ].join('');
+          return `
+            <div class="tafel-zeile">
+              <b class="tafel-name">${sicher(c.name || 'Ohne Namen')}</b>
+              <span class="tafel-wert ${klasse(lp, lpMax)}"><small>LP</small>${lp}/${lpMax}</span>
+              <span class="tafel-wert ${klasse(stab, stabMax)}"><small>Stab</small>${stab}/${stabMax}</span>
+              <span class="tafel-wert"><small>VT</small>${vt}</span>
+              <span class="tafel-wert"><small>Schicksal</small>${c.sp || 0}</span>
+              <span class="tafel-marken">${marken}</span>
+            </div>`;
+        }).join('')}
+      </div>
+    </div>`;
+}
+
+function klasse(wert, max) {
+  if (wert <= 0) return 'gefahr';
+  if (wert <= Math.floor(max / 2)) return 'warnung';
+  return '';
+}
+
+/* ------------------------------------------------------------
+   NSC und Gegner
+   ------------------------------------------------------------ */
+
+function alleNsc() {
+  // Wer noch steht, zuerst. Danach in der Reihenfolge des Anlegens.
+  return notizen.filter(n => n.typ === 'nsc')
+    .sort((a, b) => (a.aus === b.aus ? (a.nr || 0) - (b.nr || 0) : a.aus ? 1 : -1));
+}
+
+function szeneHtml() {
+  const nsc = alleNsc();
+  const gegner = nsc.filter(n => STUFEN[n.stufe] && !n.aus);
+  return `
+    <div class="karte" id="tisch-szene">
+      <div class="karte-kopf"><h2>NSC und Gegner</h2>
+        <span class="hinweis">Nur du siehst diese Liste. Werte kommen aus der Gegnertabelle: eine Stufe, höchstens eine Besonderheit.</span></div>
+
+      <div class="nsc-anlegen">
+        <label class="feld"><span>Name (leer = automatisch)</span>
+          <input type="text" id="nsc-name" placeholder="z. B. Schläger, Gräfin Amalie"></label>
+        <label class="feld"><span>Art</span>
+          <select id="nsc-stufe">
+            <option value="person">Person ohne Kampfwerte</option>
+            ${Object.entries(STUFEN).map(([k, s]) => `<option value="${k}">Gegner: ${sicher(s.name)} (VT ${s.vt}, ${s.lp} LP)</option>`).join('')}
+          </select></label>
+        <label class="feld nsc-anzahl"><span>Anzahl</span>
+          <select id="nsc-anzahl">${[1, 2, 3, 4, 5, 6].map(n => `<option>${n}</option>`).join('')}</select></label>
+        <button type="button" class="knopf knopf-haupt" id="btn-nsc-neu">Anlegen</button>
+      </div>
+
+      ${gegner.length ? `
+      <div class="nsc-werkzeuge">
+        <button type="button" class="knopf" id="btn-initiative">Initiative der Gegner würfeln</button>
+        ${initiative ? `<span class="wurf-ergebnis">${sicher(initiative)}</span>` : ''}
+      </div>` : ''}
+
+      ${nsc.length ? `<div class="nsc-gitter">${nsc.map(nscKarteHtml).join('')}</div>`
+        : '<p class="hinweis-schild">Noch niemand in der Szene. Lege Gegner für den nächsten Kampf an oder eine Person, mit der gleich gesprochen wird. Unter „Erfinden“ entsteht ein NSC mit einem Tipp.</p>'}
+
+      ${nsc.some(n => n.aus) ? '<button type="button" class="knopf-klein" id="btn-nsc-aufraeumen">Alle Ausgeschalteten entfernen</button>' : ''}
+    </div>`;
+}
+
+function nscKarteHtml(n) {
+  const s = STUFEN[n.stufe];
+  const lpMax = n.lpMax || s?.lp || 0;
+  const lp = n.lp ?? lpMax;
+  return `
+    <div class="nsc-karte ${n.aus ? 'ist-aus' : ''}" data-nsc="${sicher(n.id)}">
+      <div class="nsc-kopf">
+        <b>${sicher(n.name || 'Ohne Namen')}</b>
+        <span class="marke ${s ? 'sl' : 'nsc'}">${s ? sicher(s.name) : 'Person'}</span>
+      </div>
+      ${s ? `
+      <div class="nsc-werte">
+        <span><small>VT</small>${s.vt}</span>
+        <span><small>Angriff</small>+${s.angriff}</span>
+        <span><small>Schaden</small>${sicher(s.schaden)}</span>
+      </div>
+      ${s.vermerk && lpMax > 1 ? `<p class="leise nsc-vermerk">${sicher(s.vermerk)}</p>` : ''}
+      ${lpMax > 1 ? `
+      <div class="nsc-lp">
+        <button type="button" class="stufe" data-nsc-lp="-5" aria-label="5 Schaden">−5</button>
+        <button type="button" class="stufe" data-nsc-lp="-1" aria-label="1 Schaden">−1</button>
+        <span class="nsc-lp-zahl ${klasse(lp, lpMax)}">${lp}<small>/ ${lpMax} LP</small></span>
+        <button type="button" class="stufe" data-nsc-lp="1" aria-label="1 heilen">+1</button>
+      </div>` : '<p class="leise nsc-vermerk">Fällt beim ersten Treffer.</p>'}` : ''}
+      ${n.notiz ? `<p class="nsc-notiz">${sicher(n.notiz)}</p>` : ''}
+      ${letzteWuerfe[n.id] ? `<p class="wurf-ergebnis">${sicher(letzteWuerfe[n.id])}</p>` : ''}
+      <div class="eintrag-fuss">
+        ${s && !n.aus ? `<button type="button" class="knopf-klein" data-nsc-angriff>Angriff würfeln</button>` : ''}
+        <button type="button" class="knopf-klein" data-nsc-aus>${n.aus ? 'Wieder rein' : 'Ausgeschaltet'}</button>
+        <button type="button" class="knopf-klein" data-nsc-notiz>${n.notiz ? 'Notiz ändern' : 'Besonderheit / Notiz'}</button>
+        <button type="button" class="knopf-klein" data-nsc-frei>Freigeben</button>
+        <button type="button" class="loeschen" data-nsc-weg title="Löschen" aria-label="Löschen">×</button>
+      </div>
+    </div>`;
+}
+
+/* ------------------------------------------------------------
+   Ansage an alle
+   ------------------------------------------------------------ */
+
+function ansageHtml() {
+  const jetzt = sitzung.gruppe?.ansage?.text;
+  return `
+    <div class="karte" id="tisch-ansage">
+      <div class="karte-kopf"><h2>Ansage an alle</h2>
+        <span class="hinweis">Erscheint bei allen Spielenden oben auf dem Bildschirm, egal in welchem Bereich sie gerade sind.</span></div>
+      ${jetzt ? `<div class="ansage-vorschau"><span>Gerade zu sehen:</span> <b>${sicher(jetzt)}</b>
+        <button type="button" class="knopf-klein" id="btn-ansage-weg">Entfernen</button></div>` : ''}
+      <div class="ansage-vorlagen">
+        ${ANSAGE_VORLAGEN.map((v, i) => `<button type="button" class="untertab" data-vorlage="${i}">${sicher(v)}</button>`).join('')}
+      </div>
+      <label class="feld"><span>Eigener Text</span>
+        <input type="text" id="ansage-text" placeholder="z. B. Ihr hört Schritte auf der Treppe."></label>
+      <button type="button" class="knopf knopf-haupt" id="btn-ansage">Allen anzeigen</button>
+    </div>`;
+}
+
+/* ------------------------------------------------------------
+   Festlegung notieren
+   ------------------------------------------------------------ */
+
+function aktuellerFall() {
+  // Der zuletzt angelegte Fall gilt als der laufende
+  const faelle = notizen.filter(n => n.typ === 'fall');
+  return faelle[faelle.length - 1] || null;
+}
+
+function notierenHtml() {
+  const fall = aktuellerFall();
+  const fest = fall?.festlegungen || [];
+  return `
+    <div class="karte" id="tisch-notieren">
+      <div class="karte-kopf"><h2>Festlegung notieren</h2>
+        <span class="hinweis">Einmal gesagt, bleibt gesagt. Was du improvisierst und die Gruppe glaubt, gleich hier festhalten.</span></div>
+      ${fall ? `
+      <p class="leise" style="font-size:13px;margin:0 0 8px">Landet im Fall „${sicher(fall.titel || 'Ohne Titel')}“.</p>
+      <div class="zeile-eingabe">
+        <input type="text" id="tisch-festlegung" placeholder="Der Wirt heißt Jorge und schuldet der Gilde Geld">
+        <button type="button" class="knopf-klein" id="btn-tisch-festlegung">Notieren</button>
+      </div>
+      ${fest.length ? `<ul class="liste" style="margin-top:10px">${fest.slice(-4).reverse().map(f =>
+        `<li><span style="flex:1;min-width:0">${sicher(f)}</span></li>`).join('')}</ul>` : ''}`
+      : '<p class="hinweis-schild">Noch kein Fall angelegt. Unter Spielleitung → Fall einen anlegen, dann landen Festlegungen dort.</p>'}
+    </div>`;
+}
+
+/* ------------------------------------------------------------
+   Erfinden (Kombiwürfe)
+   ------------------------------------------------------------ */
+
+function eintraegeVon(pfad) {
+  const [g, l] = pfad.split('.');
+  return TABELLEN[g]?.listen[l]?.eintraege || [];
+}
+
+function erfindenHtml() {
+  return `
+    <div class="karte" id="tisch-erfinden">
+      <div class="karte-kopf"><h2>Schnell erfinden</h2>
+        <span class="hinweis">Die Gruppe fragt nach einem Namen oder einem Raum, den du nicht vorbereitet hast? Ein Tipp. Alle Tabellen stehen unter Spielleitung → Tabellen.</span></div>
+      <div class="knopf-gitter">
+        ${KOMBIS.map((k, i) => `<button type="button" data-kombi="${i}">${sicher(k.titel)}</button>`).join('')}
+      </div>
+      ${erfunden ? `
+      <div class="erfunden">
+        ${erfunden.zeilen.map(z => `<div class="ergebnis-zeile"><span class="label">${sicher(z.label)}</span><span class="wert">${sicher(z.wert)}</span></div>`).join('')}
+        <div class="eintrag-fuss">
+          <button type="button" class="knopf-klein" id="btn-erfunden-nsc">Als NSC übernehmen</button>
+          <button type="button" class="knopf-klein" data-kombi="${erfunden.kombi}">Nochmal</button>
+        </div>
+      </div>` : ''}
+    </div>`;
+}
+
+/* ------------------------------------------------------------
+   Spickzettel
+   ------------------------------------------------------------ */
+
+function spickHtml() {
+  const regel = offenerSpick ? REGELN.find(r => r.titel === offenerSpick) : null;
+  return `
+    <div class="karte" id="tisch-spick">
+      <div class="karte-kopf"><h2>Spickzettel</h2>
+        <span class="hinweis">Antippen zeigt die Regel hier. Alles Weitere steht im Bereich „Regeln“.</span></div>
+      <div class="ansage-vorlagen">
+        ${SPICKZETTEL.map(([kurz, titel]) => `<button type="button" class="untertab ${offenerSpick === titel ? 'aktiv' : ''}"
+          data-spick="${sicher(titel)}">${sicher(kurz)}</button>`).join('')}
+      </div>
+      ${regel ? `<div class="spick-inhalt">${karteHtml(regel)}</div>` : ''}
+    </div>`;
+}
+
+/* ============================================================
+   EREIGNISSE
+   ============================================================ */
+
+function binde(behaelter) {
+  const nscVon = (el) => notizen.find(n => n.id === el.closest('[data-nsc]')?.dataset.nsc);
+
+  // Sprungleiste: weich scrollen statt Anker-Sprung, damit die
+  // klebenden Kopfleisten die Überschrift nicht verdecken (siehe
+  // scroll-margin-top in stil.css).
+  behaelter.querySelectorAll('.sprungleiste a').forEach(a => a.addEventListener('click', (e) => {
+    e.preventDefault();
+    document.querySelector(a.getAttribute('href'))?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }));
+
+  // --- NSC anlegen ---
+  $('btn-nsc-neu')?.addEventListener('click', async () => {
+    const stufe = $('nsc-stufe').value;
+    const anzahl = parseInt($('nsc-anzahl').value, 10) || 1;
+    const s = STUFEN[stufe];
+    const basis = $('nsc-name').value.trim() || (s ? s.name : 'Person');
+    const start = alleNsc().reduce((m, n) => Math.max(m, n.nr || 0), 0);
+    $('btn-nsc-neu').disabled = true;
+    try {
+      for (let i = 0; i < anzahl; i++) {
+        await SLNotizen.anlegen(gid, {
+          typ: 'nsc', stufe,
+          // Bei mehreren gleichen Gegnern durchnummerieren, damit
+          // man am Tisch sagen kann, welcher getroffen wurde.
+          name: anzahl > 1 ? `${basis} ${i + 1}` : basis,
+          lp: s?.lp ?? null, lpMax: s?.lp ?? null,
+          notiz: '', aus: false, nr: start + i + 1
+        });
+      }
+      $('nsc-name').value = '';
+      status(anzahl > 1 ? `${anzahl} angelegt` : 'angelegt');
+    } finally {
+      const k = $('btn-nsc-neu'); if (k) k.disabled = false;
+    }
+  });
+
+  behaelter.querySelectorAll('[data-nsc-lp]').forEach(k => k.addEventListener('click', async () => {
+    const n = nscVon(k); if (!n) return;
+    const lpMax = n.lpMax || STUFEN[n.stufe]?.lp || 0;
+    const neu = Math.max(0, Math.min(lpMax, (n.lp ?? lpMax) + parseInt(k.dataset.nscLp, 10)));
+    // Bei 0 LP automatisch als ausgeschaltet markieren: Das ist
+    // fast immer gemeint und spart am Tisch einen Tipp.
+    // Wer von 0 wieder hochgeheilt wird, ist wieder dabei. Ein von
+    // Hand ausgeschalteter NSC (geflohen) bleibt es.
+    const warAmBoden = (n.lp ?? lpMax) <= 0;
+    await SLNotizen.aendern(gid, n.id, { lp: neu, aus: neu <= 0 ? true : warAmBoden ? false : !!n.aus });
+  }));
+
+  behaelter.querySelectorAll('[data-nsc-aus]').forEach(k => k.addEventListener('click', async () => {
+    const n = nscVon(k); if (!n) return;
+    const aenderung = { aus: !n.aus };
+    // Wer „wieder rein“ kommt, steht mit mindestens 1 LP da
+    if (n.aus && n.lpMax && (n.lp ?? 0) <= 0) aenderung.lp = 1;
+    await SLNotizen.aendern(gid, n.id, aenderung);
+  }));
+
+  behaelter.querySelectorAll('[data-nsc-angriff]').forEach(k => k.addEventListener('click', () => {
+    const n = nscVon(k); const s = STUFEN[n?.stufe]; if (!s) return;
+    const roh = wuerfel(20);
+    const zusatz = roh === 20 ? ' · natürliche 20!' : roh === 1 ? ' · natürliche 1' : '';
+    letzteWuerfe[n.id] = `Angriff: ${roh} + ${s.angriff} = ${roh + s.angriff} gegen VT${zusatz}. Schaden bei Treffer: ${s.schaden}.`;
+    zeichnen();
+  }));
+
+  behaelter.querySelectorAll('[data-nsc-notiz]').forEach(k => k.addEventListener('click', async () => {
+    const n = nscVon(k); if (!n) return;
+    const text = prompt('Besonderheit oder Notiz (ein Satz, nur du siehst das):', n.notiz || '');
+    if (text === null) return;
+    await SLNotizen.aendern(gid, n.id, { notiz: text.trim() });
+  }));
+
+  behaelter.querySelectorAll('[data-nsc-frei]').forEach(k => k.addEventListener('click', async () => {
+    const n = nscVon(k); if (!n) return;
+    // Wie in der Welt: Die Spieler bekommen eine gekürzte KOPIE.
+    // Die Notiz kann Geheimes enthalten, deshalb vorher fragen.
+    const text = prompt('Was sollen die Spielenden über diese Person sehen?', '');
+    if (text === null) return;
+    await Geteilt.anlegen(gid, { typ: 'nsc', titel: n.name || 'Unbekannt', text: text.trim(), bild: '' });
+    status('freigegeben, steht unter Gemeinsam → Personen');
+  }));
+
+  behaelter.querySelectorAll('[data-nsc-weg]').forEach(k => k.addEventListener('click', async () => {
+    const n = nscVon(k); if (!n) return;
+    if (!confirm(`„${n.name || 'Ohne Namen'}“ löschen?`)) return;
+    await SLNotizen.loeschen(gid, n.id);
+  }));
+
+  $('btn-nsc-aufraeumen')?.addEventListener('click', async () => {
+    const weg = alleNsc().filter(n => n.aus);
+    if (!confirm(`${weg.length} ausgeschaltete NSC entfernen?`)) return;
+    for (const n of weg) await SLNotizen.loeschen(gid, n.id);
+  });
+
+  // Laut Regeln würfeln alle Gegner zusammen EINMAL Initiative.
+  // Gegner haben keine Wahrnehmung, also nur der W20.
+  $('btn-initiative')?.addEventListener('click', () => {
+    initiative = `Gegner-Initiative: ${wuerfel(20)}`;
+    zeichnen();
+  });
+
+  // --- Ansage ---
+  behaelter.querySelectorAll('[data-vorlage]').forEach(k => k.addEventListener('click', () => {
+    $('ansage-text').value = ANSAGE_VORLAGEN[parseInt(k.dataset.vorlage, 10)];
+    $('ansage-text').focus();
+  }));
+  $('btn-ansage')?.addEventListener('click', async () => {
+    const text = $('ansage-text').value.trim();
+    if (!text) return;
+    await Gruppen.ansageSetzen(gid, text);
+    $('ansage-text').value = '';
+    status('Ansage ist bei allen zu sehen');
+  });
+  $('ansage-text')?.addEventListener('keydown', e => { if (e.key === 'Enter') $('btn-ansage').click(); });
+  $('btn-ansage-weg')?.addEventListener('click', async () => {
+    await Gruppen.ansageSetzen(gid, '');
+    status('Ansage entfernt');
+  });
+
+  // --- Festlegung ---
+  const festlegen = async () => {
+    const fall = aktuellerFall();
+    const text = $('tisch-festlegung')?.value.trim();
+    if (!fall || !text) return;
+    await SLNotizen.aendern(gid, fall.id, { festlegungen: [...(fall.festlegungen || []), text] });
+    $('tisch-festlegung').value = '';
+    status('notiert');
+  };
+  $('btn-tisch-festlegung')?.addEventListener('click', festlegen);
+  $('tisch-festlegung')?.addEventListener('keydown', e => { if (e.key === 'Enter') festlegen(); });
+
+  // --- Erfinden ---
+  behaelter.querySelectorAll('[data-kombi]').forEach(k => k.addEventListener('click', () => {
+    const i = parseInt(k.dataset.kombi, 10);
+    erfunden = {
+      kombi: i,
+      zeilen: KOMBIS[i].listen.map(l => ({ label: l.label, wert: zufall(eintraegeVon(l.pfad)) || '' }))
+    };
+    zeichnen();
+    $('tisch-erfinden')?.scrollIntoView({ block: 'nearest' });
+  }));
+  $('btn-erfunden-nsc')?.addEventListener('click', async () => {
+    if (!erfunden) return;
+    const z = erfunden.zeilen;
+    const vor = z.find(x => x.label === 'Vorname')?.wert;
+    const nach = z.find(x => x.label === 'Nachname')?.wert;
+    const name = [vor, nach].filter(Boolean).join(' ') || z[0]?.wert || 'Neue Person';
+    const notiz = z.filter(x => x.label !== 'Vorname' && x.label !== 'Nachname')
+      .map(x => `${x.label}: ${x.wert}`).join(' · ');
+    const nr = alleNsc().reduce((m, n) => Math.max(m, n.nr || 0), 0) + 1;
+    await SLNotizen.anlegen(gid, { typ: 'nsc', stufe: 'person', name, notiz, lp: null, lpMax: null, aus: false, nr });
+    erfunden = null;
+    status(`${name} steht jetzt bei NSC und Gegner`);
+  });
+
+  // --- Spickzettel ---
+  behaelter.querySelectorAll('[data-spick]').forEach(k => k.addEventListener('click', () => {
+    offenerSpick = offenerSpick === k.dataset.spick ? null : k.dataset.spick;
+    zeichnen();
+    $('tisch-spick')?.scrollIntoView({ block: 'start' });
+  }));
+}

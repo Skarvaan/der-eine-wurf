@@ -22,6 +22,7 @@ import { regelListeHtml } from './daten/regeln-render.js';
 import { starteCharakter, beendeCharakter, starteWerkstatt, neuerWerkstattCharakter } from './charakter.js';
 import { starteGeteilt, beendeGeteilt } from './geteilt.js';
 import { starteSL, beendeSL } from './sl.js';
+import { starteSpieltisch, beendeSpieltisch } from './spieltisch.js';
 
 /* ============================================================
    HILFSFUNKTIONEN — werden auch von den anderen Modulen benutzt
@@ -546,7 +547,7 @@ async function werkstattListeZeichnen() {
  */
 function werkstattOeffnen(charakterId) {
   alleAbosBeenden();
-  beendeCharakter(); beendeGeteilt(); beendeSL();
+  beendeCharakter(); beendeGeteilt(); beendeSL(); beendeSpieltisch();
 
   sitzung.gruppe = null;
   sitzung.istSL = false;
@@ -554,6 +555,9 @@ function werkstattOeffnen(charakterId) {
 
   $('kopf-info').textContent = 'Werkstatt · ohne Runde';
   $('zone-knopf-sl').hidden = true;
+  $('zone-knopf-tisch').hidden = true;
+  $('zone-knopf-spieler').hidden = false;
+  ansageZeigen(null);
   $('zone-knopf-geteilt').hidden = true;
   zoneWaehlen('zone-spieler');
   regelnZeichnen($('regel-suche')?.value || '');
@@ -625,6 +629,12 @@ function gruppeOeffnen(gid) {
     $('kopf-info').textContent =
       `${gruppe.name} · ${sitzung.istSL ? 'Spielleitung' : (gruppe.mitglieder?.[sitzung.nutzer.uid]?.name || 'Spieler')}`;
     $('zone-knopf-sl').hidden = !sitzung.istSL;
+    /* Die SL spielt in ihrer Runde keinen eigenen Charakter. Statt
+       „Mein Charakter“ bekommt sie den Spieltisch mit NSC, Gruppe
+       und Spickzettel (spieltisch.js). */
+    $('zone-knopf-tisch').hidden = !sitzung.istSL;
+    $('zone-knopf-spieler').hidden = sitzung.istSL;
+    ansageZeigen(gruppe.ansage);
 
     // Die Zone "Regeln" blendet Spielleitungswissen für Spieler
     // aus (siehe regelnZeichnen) — bei jedem Rollenwechsel neu
@@ -632,11 +642,15 @@ function gruppeOeffnen(gid) {
     regelnZeichnen($('regel-suche')?.value || '');
 
     if (ersterAufruf) {
-      zoneWaehlen('zone-spieler');
+      zoneWaehlen(sitzung.istSL ? 'zone-tisch' : 'zone-spieler');
       zeigeSchirm('schirm-app');
-      starteCharakter(gid);
+      if (sitzung.istSL) {
+        starteSpieltisch(gid);
+        starteSL(gid);
+      } else {
+        starteCharakter(gid);
+      }
       starteGeteilt(gid);
-      if (sitzung.istSL) starteSL(gid);
     } else {
       // Freigaben können sich geändert haben
       document.dispatchEvent(new CustomEvent('gruppe-geaendert'));
@@ -654,7 +668,7 @@ async function zurZurGruppenwahl() {
   }
 
   alleAbosBeenden();
-  beendeCharakter(); beendeGeteilt(); beendeSL();
+  beendeCharakter(); beendeGeteilt(); beendeSL(); beendeSpieltisch();
   sitzung.gruppe = null;
   sitzung.istSL = false;
   sitzung.werkstatt = false;
@@ -681,8 +695,39 @@ function zonenAufbauen() {
     knopf.addEventListener('click', () => zoneWaehlen(knopf.dataset.zone));
   });
 
-  $('btn-abmelden').addEventListener('click', () => Auth.abmelden());
+  $('btn-abmelden').addEventListener('click', () => {
+    $('konto-dialog').close();
+    Auth.abmelden();
+  });
+  $('ansage-zu').addEventListener('click', () => {
+    const a = sitzung.gruppe?.ansage;
+    if (a) { try { localStorage.setItem(ANSAGE_SCHLUESSEL, String(a.zeit)); } catch (e) {} }
+    $('ansage').hidden = true;
+  });
   $('btn-gruppe-wechseln').addEventListener('click', zurZurGruppenwahl);
+}
+
+/* ------------------------------------------------------------
+   Ansage der Spielleitung
+   ------------------------------------------------------------
+   Steht im Gruppendokument (Gruppen.ansageSetzen). Wer sie mit ×
+   wegklickt, sieht DIESE Ansage auf diesem Gerät nicht wieder;
+   eine neue (andere Zeit) erscheint trotzdem. */
+const ANSAGE_SCHLUESSEL = 'dew:ansageGesehen';
+
+function ansageZeigen(ansage) {
+  const kasten = $('ansage');
+  if (!kasten) return;
+  let gesehen = null;
+  try { gesehen = localStorage.getItem(ANSAGE_SCHLUESSEL); } catch (e) {}
+  if (!ansage?.text || String(ansage.zeit) === gesehen) { kasten.hidden = true; return; }
+  $('ansage-text-anzeige').textContent = ansage.text;   // textContent: kein HTML
+  const neu = kasten.hidden || kasten.dataset.zeit !== String(ansage.zeit);
+  kasten.dataset.zeit = String(ansage.zeit);
+  kasten.hidden = false;
+  // Kurz aufleuchten lassen, wenn sie NEU ist, damit man sie
+  // am Tisch bemerkt, ohne dass ein Ton nötig ist.
+  if (neu) { kasten.classList.remove('neu'); void kasten.offsetWidth; kasten.classList.add('neu'); }
 }
 
 /* ============================================================
@@ -698,9 +743,35 @@ function regelnZeichnen(filter = '') {
   $('regel-liste').innerHTML = regelListeHtml(sichtbar, filter);
 }
 
+/* Schnellwahl über der Regelliste: die Fragen, die am Tisch am
+   häufigsten kommen. Ein Tipp schreibt den Suchbegriff ins Feld,
+   so sieht man auch, warum genau diese Regeln gezeigt werden. */
+const REGEL_SCHNELLWAHL = [
+  ['Würfeln', 'Grundregel'],
+  ['Ergebnisse', 'Vier Ergebnisse'],
+  ['Vorteil', 'Vorteil und Nachteil'],
+  ['Schicksal', 'Schicksalspunkte'],
+  ['Kampf', 'Aktionen im Kampf'],
+  ['Lebenspunkte', 'Lebenspunkte'],
+  ['Heilung', 'Heilung'],
+  ['Stabilität', 'Stabilität und Schreckmomente'],
+  ['Steigern', 'Besser werden']
+];
+
 function regelnAufbauen() {
   regelnZeichnen();
   $('regel-suche').addEventListener('input', e => regelnZeichnen(e.target.value));
+
+  const leiste = $('regel-schnell');
+  leiste.innerHTML = REGEL_SCHNELLWAHL.map(([kurz, begriff]) =>
+    `<button type="button" class="untertab" data-regel-begriff="${sicher(begriff)}">${sicher(kurz)}</button>`).join('')
+    + '<button type="button" class="untertab" data-regel-begriff="">Alle</button>';
+  // Achtung: data-regel-begriff landet als dataset.regelBegriff
+  leiste.querySelectorAll('[data-regel-begriff]').forEach(k => k.addEventListener('click', () => {
+    $('regel-suche').value = k.dataset.regelBegriff;
+    regelnZeichnen(k.dataset.regelBegriff);
+    leiste.querySelectorAll('.untertab').forEach(x => x.classList.toggle('aktiv', x === k && !!k.dataset.regelBegriff));
+  }));
 }
 
 /* ============================================================
@@ -826,7 +897,7 @@ Auth.beobachten(async (nutzer) => {
 
   if (!nutzer) {
     alleAbosBeenden();
-    beendeCharakter(); beendeGeteilt(); beendeSL();
+    beendeCharakter(); beendeGeteilt(); beendeSL(); beendeSpieltisch();
     sitzung.gruppe = null;
     zeigeSchirm('schirm-anmelden');
     return;

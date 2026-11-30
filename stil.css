@@ -1414,3 +1414,118 @@ button.wert-kachel:active { background: rgba(201,143,42,0.18); border-top-color:
 .db-notizbuch { break-inside: auto; page-break-inside: auto; }
 .db-notizbuch p { margin: 0; font-family: var(--schrift-notiz); font-size: 9.5pt; }
 .db-fuss { margin-top: 6px; font-size: 8pt; color: var(--druck-leise); text-align: right; }
+
+/* ============================================================
+   SPIELTISCH (Zone nur für die Spielleitung, spieltisch.js)
+   ============================================================ */
+
+/* Sprungleiste oben im Spieltisch: auf dem Handy ist die Seite
+   lang, damit erreicht man jeden Block mit einem Tipp. Die Ziele
+   rücken um die beiden klebenden Kopfleisten nach unten. */
+.sprungleiste {
+  display: flex; gap: 6px; overflow-x: auto; margin: 0 0 14px; padding-bottom: 2px;
+  scrollbar-width: none;
+}
+.sprungleiste::-webkit-scrollbar { display: none; }
+.sprungleiste a {
+  flex: 0 0 auto; min-height: 38px; display: inline-flex; align-items: center; padding: 0 14px;
+  border: 1px solid var(--linie); border-radius: 20px;
+  color: var(--text-leise); text-decoration: none; font-size: 14px; white-space: nowrap;
+}
+.sprungleiste a:active { border-color: var(--messing); color: var(--messing-hell); }
+#zone-tisch [id^="tisch-"] { scroll-margin-top: calc(130px + env(safe-area-inset-top)); }
+
+/* --- Die Gruppe auf einen Blick: eine Zeile pro Figur --- */
+.gruppen-tafel { display: grid; gap: 6px; }
+.tafel-zeile {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px;
+  padding: 8px 10px; border: 1px solid var(--linie); border-radius: 8px; background: var(--bg);
+}
+.tafel-name { flex: 1 1 140px; min-width: 0; font-size: 16px; }
+.tafel-wert { font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tafel-wert small { display: block; font-size: 10px; font-weight: 400; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-leise); }
+.tafel-wert.warnung { color: var(--messing-hell); }
+.tafel-wert.gefahr  { color: var(--rost); }
+.tafel-marken { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 6px 10px; }
+.tafel-marken:empty { display: none; }
+@media (min-width: 700px) { .tafel-marken { flex: 0 1 auto; } }
+
+/* --- NSC und Gegner --- */
+.nsc-anlegen { display: grid; gap: 0 10px; grid-template-columns: 1fr; align-items: end; margin-bottom: 12px; }
+@media (min-width: 700px) {
+  .nsc-anlegen { grid-template-columns: 1.3fr 1.3fr 90px auto; }
+  .nsc-anlegen .knopf { margin-bottom: 12px; }
+}
+.nsc-werkzeuge { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 12px; }
+.wurf-ergebnis {
+  display: inline-block; margin: 6px 0; padding: 6px 10px; border-radius: 6px;
+  background: rgba(201,143,42,0.14); color: var(--messing-hell); font-weight: 600; font-size: 14px;
+}
+.nsc-gitter { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); margin-bottom: 10px; }
+.nsc-karte {
+  padding: 10px 12px; border: 1px solid var(--linie); border-left: 3px solid var(--rost);
+  border-radius: 8px; background: var(--bg);
+}
+.nsc-karte.ist-aus { opacity: 0.45; border-left-color: var(--linie); }
+.nsc-kopf { display: flex; align-items: center; gap: 8px; justify-content: space-between; margin-bottom: 6px; }
+.nsc-kopf b { min-width: 0; font-size: 16px; }
+.nsc-werte { display: flex; gap: 16px; margin-bottom: 6px; }
+.nsc-werte span { font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.nsc-werte small { display: block; font-size: 10px; font-weight: 400; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-leise); }
+.nsc-vermerk { font-size: 13px; margin: 0 0 6px; }
+.nsc-lp { display: flex; align-items: center; gap: 6px; margin: 4px 0 6px; }
+.nsc-lp button.stufe {
+  min-width: 44px; height: 44px; padding: 0 6px;
+  border: 1px solid var(--linie); border-radius: 8px;
+  background: var(--flaeche-hoch); color: var(--text); font-size: 16px; font-weight: 700; cursor: pointer;
+}
+.nsc-lp button.stufe:active { background: var(--messing); color: #17130c; }
+.nsc-lp-zahl { flex: 1; text-align: center; font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.nsc-lp-zahl small { font-size: 12px; font-weight: 400; color: var(--text-leise); margin-left: 3px; }
+.nsc-lp-zahl.warnung { color: var(--messing-hell); }
+.nsc-lp-zahl.gefahr  { color: var(--rost); }
+.nsc-notiz { font-size: 14px; margin: 4px 0; white-space: pre-line; }
+
+/* --- Ansage: Vorlagen und Vorschau --- */
+.ansage-vorlagen { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.ansage-vorlagen .untertab { text-align: left; }
+.ansage-vorschau {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-bottom: 12px;
+  padding: 8px 10px; border-radius: 8px; background: rgba(79,143,136,0.15);
+}
+.ansage-vorschau span { font-size: 13px; color: var(--text-leise); }
+.ansage-vorschau b { flex: 1 1 auto; min-width: 0; }
+.erfunden { margin-top: 12px; }
+.spick-inhalt .regel-karte { margin: 0; }
+
+/* --- Ansage-Banner bei allen (über den Zonen) --- */
+.ansage {
+  display: flex; align-items: center; gap: 10px; margin: 0 0 14px; padding: 10px 6px 10px 14px;
+  border: 1px solid var(--blau); border-left: 4px solid var(--blau-hell); border-radius: var(--radius);
+  background: rgba(79,143,136,0.16);
+}
+.ansage[hidden] { display: none; }
+.ansage-marke { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--blau-hell); flex: 0 0 auto; }
+.ansage-text { flex: 1 1 auto; min-width: 0; font-size: 17px; font-weight: 600; }
+.ansage-zu {
+  flex: 0 0 auto; width: 44px; height: 44px; border: none; background: none;
+  color: var(--text-leise); font-size: 22px; cursor: pointer;
+}
+@media (max-width: 480px) { .ansage { flex-wrap: wrap; } .ansage-marke { flex-basis: calc(100% - 54px); } .ansage-text { order: 3; flex-basis: 100%; } }
+.ansage.neu { animation: ansage-aufleuchten 1.6s ease-out 2; }
+@keyframes ansage-aufleuchten {
+  0%   { box-shadow: 0 0 0 0 rgba(123,184,174,0.7); }
+  100% { box-shadow: 0 0 0 14px rgba(123,184,174,0); }
+}
+@media (prefers-reduced-motion: reduce) { .ansage.neu { animation: none; } }
+
+/* Am PC mehr Breite nutzen: Der Spieltisch und die SL-Übersicht
+   haben viele Karten nebeneinander. */
+@media (min-width: 1200px) { .inhalt { max-width: 1140px; } }
+#zone-spieler [id^="bogen-"] { scroll-margin-top: calc(130px + env(safe-area-inset-top)); }
+/* Handy: Name in eine eigene Zeile, darunter die vier Werte
+   gleichmäßig verteilt, statt dass einer allein umbricht. */
+@media (max-width: 520px) {
+  .tafel-name { flex-basis: 100%; }
+  .tafel-wert { flex: 1 1 0; }
+}

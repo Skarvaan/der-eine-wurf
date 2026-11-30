@@ -282,6 +282,22 @@ export const Gruppen = {
   /** Freigaben ändern (nur Spielleiter) */
   async freigabeSetzen(gid, schluessel, wert) {
     await updateDoc(doc(db, 'gruppen', gid), { [`freigaben.${schluessel}`]: wert });
+  },
+
+  /**
+   * Ansage der Spielleitung an alle („Würfelt Initiative“, „Kurze
+   * Pause“). Liegt im Gruppendokument, weil das alle Mitglieder
+   * ohnehin abonniert haben: kein zusätzliches Abo, keine neue
+   * Regel. Schreiben darf laut firestore.rules nur die SL, denn
+   * Spieler dürfen am Gruppendokument nur sich selbst eintragen
+   * und den eigenen Namen ändern. Nichts Geheimes hier hinein:
+   * Auch Eingeladene können das Gruppendokument lesen.
+   * text = '' entfernt die Ansage.
+   */
+  async ansageSetzen(gid, text) {
+    await updateDoc(doc(db, 'gruppen', gid), {
+      ansage: text ? { text, zeit: Date.now() } : null
+    });
   }
 };
 

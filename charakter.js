@@ -712,7 +712,19 @@ function zeichneSpielbogen(behaelter) {
 
   behaelter.innerHTML = `
     ${speichernKopf()}
-    <div class="karte">
+    <!-- Sprungleiste: Der Bogen ist am Handy sehr lang. Mitten in
+         der Szene soll man mit einem Tipp bei den Fertigkeiten oder
+         im Notizbuch sein, ohne zu scrollen. -->
+    <div class="sprungleiste" role="navigation" aria-label="Charakterbogen">
+      <a href="#bogen-zustand">Zustand</a>
+      <a href="#bogen-attribute">Attribute</a>
+      <a href="#bogen-fertigkeiten">Fertigkeiten</a>
+      <a href="#bogen-eigenschaften">Eigenschaften</a>
+      ${inWerkstatt() ? '' : '<a href="#bogen-notizbuch">Notizbuch</a>'}
+      <a href="#bogen-anker">Anker und Ausrüstung</a>
+      ${inWerkstatt() ? '' : '<a href="#bogen-fortschritt">Fortschritt</a>'}
+    </div>
+    <div class="karte" id="bogen-zustand">
       <div class="karte-kopf">
         <h2>${sicher(c.name)}</h2>
         <button type="button" class="knopf-klein ${anpassen ? 'knopf-haupt' : ''}" id="btn-anpassen">
@@ -756,7 +768,7 @@ function zeichneSpielbogen(behaelter) {
     </div>
 
     <div class="bogen-gitter">
-      <div class="karte">
+      <div class="karte" id="bogen-attribute">
         <div class="karte-kopf">
           <h2>Attribute</h2>
           <span class="hinweis">Was deine Figur von Natur aus mitbringt. Das <b>?</b> erklärt jeden Wert.</span>
@@ -771,7 +783,7 @@ function zeichneSpielbogen(behaelter) {
         </div>
       </div>
 
-      <div class="karte">
+      <div class="karte" id="bogen-fertigkeiten">
         <div class="karte-kopf">
           <h2>Fertigkeiten</h2>
           <span class="hinweis">Alle fünfzehn. Eine 0 ist kein Abzug, du darfst alles versuchen. Welches Attribut dazukommt, sagt die SL je nach Lage.</span>
@@ -782,7 +794,7 @@ function zeichneSpielbogen(behaelter) {
         ).join('')}
       </div>
 
-      <div class="karte">
+      <div class="karte" id="bogen-eigenschaften">
         <div class="karte-kopf"><h2>Eigenschaften</h2></div>
         ${anpassen ? eigenschaftenFelder(c, istWesen) : ''}
         <ul class="liste" ${anpassen ? 'hidden' : ''}>
@@ -806,7 +818,7 @@ function zeichneSpielbogen(behaelter) {
       </div>
 
       ${inWerkstatt() ? '' : `
-      <div class="karte">
+      <div class="karte" id="bogen-notizbuch">
         <div class="karte-kopf"><h2>Notizbuch</h2>
           <span class="hinweis">Nur du und deine Spielleitung sehen das. Verdächtige, Gedächtnisstützen, was dein Charakter denkt.</span></div>
         <div class="notizbuch-umriss">
@@ -815,7 +827,7 @@ function zeichneSpielbogen(behaelter) {
         </div>
       </div>`}
 
-      <div class="karte karte-breit">
+      <div class="karte karte-breit" id="bogen-anker">
         <div class="karte-kopf"><h2>${istWesen ? 'Natur, Anker, Riss, Ausrüstung' : 'Anker, Riss, Ausrüstung'}</h2></div>
         ${istWesen ? `
         <label class="feld"><span>Gabe</span><input type="text" data-feld="gabe" value="${sicher(c.gabe || '')}"></label>
@@ -849,6 +861,11 @@ function zeichneSpielbogen(behaelter) {
   bindeSteigerung(behaelter, darfSteigern);
   bindeHilfe(behaelter);
   bindeAnpassen(behaelter);
+
+  behaelter.querySelectorAll('.sprungleiste a').forEach(a => a.addEventListener('click', (e) => {
+    e.preventDefault();
+    document.querySelector(a.getAttribute('href'))?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }));
 
   $('btn-anpassen')?.addEventListener('click', () => {
     anpassen = !anpassen;
@@ -973,7 +990,7 @@ function kostenFertigkeit(aktuell) { return aktuell < 3 ? 2 : 4; }
 function steigerungsKarte(c, darfSteigern) {
   if (!darfSteigern) {
     return `
-      <div class="karte karte-breit">
+      <div class="karte karte-breit" id="bogen-fortschritt">
         <div class="karte-kopf"><h2>Fortschritt</h2></div>
         <div class="punkte-anzeige offen">
           <span class="zahl">${c.fp || 0}</span><span class="leise">Fortschrittspunkte gesammelt</span>
@@ -986,7 +1003,7 @@ function steigerungsKarte(c, darfSteigern) {
   const fp = c.fp || 0;
 
   return `
-    <div class="karte karte-breit">
+    <div class="karte karte-breit" id="bogen-fortschritt">
       <div class="karte-kopf">
         <h2>Fortschritt — freigeschaltet</h2>
         <span class="hinweis">Du kannst nur verbessern, was du im Spiel benutzt oder geübt hast. Ein Satz Begründung reicht dem Spielleiter.</span>

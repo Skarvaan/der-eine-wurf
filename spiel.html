@@ -148,6 +148,12 @@
     <div id="konto-meldung" class="konto-meldung" hidden></div>
     <div id="konto-fehler" class="fehler" hidden></div>
 
+    <!-- Abmelden steht hier statt in der Kopfleiste: Es wird selten
+         gebraucht und hat am Handy den Platz für die wichtigen
+         Knöpfe weggenommen. -->
+    <h3>Abmelden</h3>
+    <button type="button" class="knopf knopf-gefahr" id="btn-abmelden">Von diesem Gerät abmelden</button>
+
     <p class="wechsel"><a href="#" id="konto-schliessen">Schließen</a></p>
   </div>
 </dialog>
@@ -165,22 +171,39 @@
     </div>
     <div class="kopf-rechts">
       <span class="kopf-info" id="kopf-status"></span>
-      <button type="button" class="knopf-klein" id="btn-gruppe-wechseln">Runde</button>
+      <button type="button" class="knopf-klein" id="btn-gruppe-wechseln" title="Andere Runde wählen">Runden</button>
       <button type="button" class="knopf-klein" id="btn-konto">Konto</button>
-      <button type="button" class="knopf-klein" id="btn-abmelden">Abmelden</button>
     </div>
   </header>
 
   <!-- Die drei Zonen. Der Spielleiter-Knopf wird für Spieler
        ausgeblendet — der echte Schutz sind aber die Regeln. -->
   <nav class="zonen">
-    <button type="button" class="zone-knopf aktiv" data-zone="zone-spieler">Mein Charakter</button>
+    <!-- Die SL sieht statt „Mein Charakter“ den Spieltisch
+         (spieltisch.js). Umgeschaltet wird in app.js, gruppeOeffnen. -->
+    <button type="button" class="zone-knopf" data-zone="zone-tisch" id="zone-knopf-tisch" hidden>Spieltisch</button>
+    <button type="button" class="zone-knopf aktiv" data-zone="zone-spieler" id="zone-knopf-spieler">Mein Charakter</button>
     <button type="button" class="zone-knopf geteilt" data-zone="zone-geteilt" id="zone-knopf-geteilt">Gemeinsam</button>
     <button type="button" class="zone-knopf" data-zone="zone-regeln">Regeln</button>
     <button type="button" class="zone-knopf" data-zone="zone-sl" id="zone-knopf-sl" hidden>Spielleitung</button>
   </nav>
 
   <main class="inhalt">
+
+    <!-- ANSAGE der Spielleitung. Steht über allen Zonen, damit sie
+         niemand verpasst. Gefüllt in app.js (ansageZeigen). -->
+    <div class="ansage" id="ansage" role="status" hidden>
+      <span class="ansage-marke">Spielleitung</span>
+      <span class="ansage-text" id="ansage-text-anzeige"></span>
+      <button type="button" class="ansage-zu" id="ansage-zu" aria-label="Ansage ausblenden">×</button>
+    </div>
+
+    <!-- ====================================================
+         ZONE T — SPIELTISCH (nur Spielleitung)
+         ==================================================== -->
+    <section id="zone-tisch" class="ansicht">
+      <div id="tisch-bereich"></div>
+    </section>
 
     <!-- ====================================================
          ZONE A — MEIN CHARAKTER
@@ -216,6 +239,9 @@
           <input type="search" id="regel-suche" placeholder="z. B. Manöver, Stabilität, angeschlagen">
         </label>
       </div>
+      <!-- Schnellwahl: die Regeln, nach denen am Tisch am
+           häufigsten gefragt wird. Füllt app.js (regelnAufbauen). -->
+      <div class="ansage-vorlagen regel-schnell" id="regel-schnell"></div>
       <div id="regel-liste"></div>
     </section>
 
