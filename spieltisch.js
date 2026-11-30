@@ -9,13 +9,19 @@
      gruppe     LP, Stabilität, Schicksal und Zustand aller Figuren
      szene      NSC und Gegner mit Werten aus der Gegnertabelle,
                 LP-Zähler, Angriff und Initiative auf Knopfdruck
-     ansage     Eine Nachricht, die oben bei allen Spielenden
-                erscheint („Würfelt Initiative“)
+     festhalten Was die Gruppe erlebt oder erfahren hat, landet in
+                „Gemeinsam“ (die Chronik aller). Am Tisch wird offline
+                gespielt und echt gewürfelt; die App sammelt, was
+                passiert, statt Kommandos zu geben. Wichtiges kann
+                zusätzlich oben bei allen eingeblendet werden.
      notieren   Festlegung in den aktuellen Fall schreiben
                 („Einmal gesagt, bleibt gesagt“)
      erfinden   Kombiwürfe aus den Tabellen, Ergebnis direkt als
                 NSC übernehmen
      spick      Die Regeln, die man mitten in der Szene braucht
+
+   Würfelknöpfe (Angriff, Initiative) erscheinen nur, wenn auf
+   diesem Gerät „Würfeln in der App“ an ist, wie überall sonst.
 
    Die Vorbereitung (Fall, Welt, Tabellen, Runde) bleibt in der
    Zone „Spielleitung“ (sl.js). Getrennt, damit der Spieltisch
@@ -28,7 +34,7 @@
    ============================================================ */
 
 import { SLNotizen, Charaktere, Geteilt, Gruppen } from './speicher.js';
-import { $, sicher, status, sitzung, merkeAbo, zufall, wuerfel, nutzerTippt } from './app.js';
+import { $, sicher, status, sitzung, merkeAbo, zufall, wuerfel, nutzerTippt, wuerfelnAktiv, zeitpunkt } from './app.js';
 import { REGELN } from './daten/regeln.js';
 import { karteHtml } from './daten/regeln-render.js';
 import { TABELLEN, KOMBIS } from './daten/tabellen.js';
@@ -70,18 +76,12 @@ const SPICKZETTEL = [
   ['Feststecken',     'Wenn die Gruppe feststeckt']
 ];
 
-/* Häufige Ansagen als Knöpfe, damit man am Tisch nicht tippt */
-const ANSAGE_VORLAGEN = [
-  'Würfelt Initiative: W20 + Wahrnehmung.',
-  'Schreckwurf: Wille + Widerstand gegen 15.',
-  'Alle würfeln Wahrnehmung.',
-  'Kurze Pause.',
-  'Speichert eure Charaktere.'
-];
+const ARTEN = { journal: 'Journal', indiz: 'Indiz', ort: 'Ort', nsc: 'Person' };
 
 let gid = null;
 let charaktere = [];
 let notizen = [];
+let geteilt = [];          // die Chronik aus „Gemeinsam“, neueste zuerst
 let abos = [];
 let zeichnenAusstehend = false;
 let gruppeGebunden = false;
@@ -108,7 +108,7 @@ document.addEventListener('focusout', () => {
 export function beendeSpieltisch() {
   abos.forEach(f => { try { f(); } catch (e) {} });
   abos = [];
-  charaktere = []; notizen = [];
+  charaktere = []; notizen = []; geteilt = [];
   gid = null;
 }
 
@@ -117,12 +117,17 @@ export function starteSpieltisch(gruppenId) {
   gid = gruppenId;
   const a1 = Charaktere.abonnieren(gid, (liste) => { charaktere = liste; zeichnenSicher(); });
   const a2 = SLNotizen.abonnieren(gid, (liste) => { notizen = liste; zeichnenSicher(); });
-  abos = [a1, a2];
+  const a3 = Geteilt.abonnieren(gid, (liste) => {
+    geteilt = liste.sort((a, b) => (b.angelegt?.seconds || 0) - (a.angelegt?.seconds || 0));
+    zeichnenSicher();
+  });
+  abos = [a1, a2, a3];
   abos.forEach(merkeAbo);
   // Nur einmal anmelden: starteSpieltisch läuft bei jedem
   // Rundenwechsel erneut, der Zuhörer soll sich nicht stapeln.
   if (!gruppeGebunden) {
     document.addEventListener('gruppe-geaendert', zeichnenSicher);
+    document.addEventListener('wuerfeln-umgeschaltet', zeichnenSicher);
     gruppeGebunden = true;
   }
   zeichnen();
@@ -140,7 +145,7 @@ function zeichnen() {
     <div class="sprungleiste" role="navigation" aria-label="Spieltisch">
       <a href="#tisch-gruppe">Gruppe</a>
       <a href="#tisch-szene">NSC und Gegner</a>
-      <a href="#tisch-ansage">Ansage</a>
+      <a href="#tisch-festhalten">Festhalten</a>
       <a href="#tisch-notieren">Notieren</a>
       <a href="#tisch-erfinden">Erfinden</a>
       <a href="#tisch-spick">Spickzettel</a>
@@ -148,7 +153,7 @@ function zeichnen() {
     ${gruppeHtml()}
     ${szeneHtml()}
     <div class="bogen-gitter">
-      ${ansageHtml()}
+      ${festhaltenHtml()}
       ${notierenHtml()}
     </div>
     ${erfindenHtml()}
@@ -236,7 +241,7 @@ function szeneHtml() {
         <button type="button" class="knopf knopf-haupt" id="btn-nsc-neu">Anlegen</button>
       </div>
 
-      ${gegner.length ? `
+      ${gegner.length && wuerfelnAktiv() ? `
       <div class="nsc-werkzeuge">
         <button type="button" class="knopf" id="btn-initiative">Initiative der Gegner würfeln</button>
         ${initiative ? `<span class="wurf-ergebnis">${sicher(initiative)}</span>` : ''}
@@ -276,7 +281,7 @@ function nscKarteHtml(n) {
       ${n.notiz ? `<p class="nsc-notiz">${sicher(n.notiz)}</p>` : ''}
       ${letzteWuerfe[n.id] ? `<p class="wurf-ergebnis">${sicher(letzteWuerfe[n.id])}</p>` : ''}
       <div class="eintrag-fuss">
-        ${s && !n.aus ? `<button type="button" class="knopf-klein" data-nsc-angriff>Angriff würfeln</button>` : ''}
+        ${s && !n.aus && wuerfelnAktiv() ? `<button type="button" class="knopf-klein" data-nsc-angriff>Angriff würfeln</button>` : ''}
         <button type="button" class="knopf-klein" data-nsc-aus>${n.aus ? 'Wieder rein' : 'Ausgeschaltet'}</button>
         <button type="button" class="knopf-klein" data-nsc-notiz>${n.notiz ? 'Notiz ändern' : 'Besonderheit / Notiz'}</button>
         <button type="button" class="knopf-klein" data-nsc-frei>Freigeben</button>
@@ -286,23 +291,37 @@ function nscKarteHtml(n) {
 }
 
 /* ------------------------------------------------------------
-   Ansage an alle
+   Für alle festhalten (schreibt in „Gemeinsam“)
    ------------------------------------------------------------ */
 
-function ansageHtml() {
-  const jetzt = sitzung.gruppe?.ansage?.text;
+function festhaltenHtml() {
+  const hinweis = sitzung.gruppe?.ansage?.text;
   return `
-    <div class="karte" id="tisch-ansage">
-      <div class="karte-kopf"><h2>Ansage an alle</h2>
-        <span class="hinweis">Erscheint bei allen Spielenden oben auf dem Bildschirm, egal in welchem Bereich sie gerade sind.</span></div>
-      ${jetzt ? `<div class="ansage-vorschau"><span>Gerade zu sehen:</span> <b>${sicher(jetzt)}</b>
-        <button type="button" class="knopf-klein" id="btn-ansage-weg">Entfernen</button></div>` : ''}
-      <div class="ansage-vorlagen">
-        ${ANSAGE_VORLAGEN.map((v, i) => `<button type="button" class="untertab" data-vorlage="${i}">${sicher(v)}</button>`).join('')}
+    <div class="karte" id="tisch-festhalten">
+      <div class="karte-kopf"><h2>Für alle festhalten</h2>
+        <span class="hinweis">Was die Gruppe gerade erlebt oder erfahren hat. Landet in „Gemeinsam“, dort lesen alle nach.</span></div>
+      <div class="zeile-eingabe">
+        <select id="fest-art" aria-label="Art">
+          ${Object.entries(ARTEN).map(([k, b]) => `<option value="${k}">${b}</option>`).join('')}
+        </select>
+        <input type="text" id="fest-titel" placeholder="Überschrift, z. B. Gasthaus Zum Kessel">
       </div>
-      <label class="feld"><span>Eigener Text</span>
-        <input type="text" id="ansage-text" placeholder="z. B. Ihr hört Schritte auf der Treppe."></label>
-      <button type="button" class="knopf knopf-haupt" id="btn-ansage">Allen anzeigen</button>
+      <label class="feld" style="margin-top:8px"><span>Text</span>
+        <textarea id="fest-text" rows="3" placeholder="Der Wirt Jorge hat zugegeben, dass er die Gräfin am Abend gesehen hat."></textarea></label>
+      <label class="haken"><input type="checkbox" id="fest-oben">
+        <span>Zusätzlich oben bei allen einblenden (für Wichtiges)</span></label>
+      <button type="button" class="knopf knopf-haupt" id="btn-festhalten">Eintragen</button>
+
+      ${hinweis ? `<div class="ansage-vorschau"><span>Oben eingeblendet:</span> <b>${sicher(hinweis)}</b>
+        <button type="button" class="knopf-klein" id="btn-ansage-weg">Ausblenden</button></div>` : ''}
+
+      ${geteilt.length ? `
+      <h3 class="chronik-tag">Zuletzt festgehalten</h3>
+      <ul class="liste">
+        ${geteilt.slice(0, 5).map(e => `<li><span style="flex:1;min-width:0"><b>${sicher(e.titel || 'Ohne Titel')}</b>
+          <span class="leise" style="font-size:13px"> · ${sicher(e.autorName || '')} · ${zeitpunkt(e.angelegt)}</span></span>
+          <span class="marke ${e.typ}">${ARTEN[e.typ] || ''}</span></li>`).join('')}
+      </ul>` : ''}
     </div>`;
 }
 
@@ -486,22 +505,25 @@ function binde(behaelter) {
     zeichnen();
   });
 
-  // --- Ansage ---
-  behaelter.querySelectorAll('[data-vorlage]').forEach(k => k.addEventListener('click', () => {
-    $('ansage-text').value = ANSAGE_VORLAGEN[parseInt(k.dataset.vorlage, 10)];
-    $('ansage-text').focus();
-  }));
-  $('btn-ansage')?.addEventListener('click', async () => {
-    const text = $('ansage-text').value.trim();
-    if (!text) return;
-    await Gruppen.ansageSetzen(gid, text);
-    $('ansage-text').value = '';
-    status('Ansage ist bei allen zu sehen');
+  // --- Für alle festhalten ---
+  $('btn-festhalten')?.addEventListener('click', async () => {
+    const titel = $('fest-titel').value.trim();
+    const text = $('fest-text').value.trim();
+    if (!titel && !text) return;
+    const knopf = $('btn-festhalten');
+    knopf.disabled = true;
+    try {
+      await Geteilt.anlegen(gid, { typ: $('fest-art').value, titel, text, bild: '' });
+      if ($('fest-oben').checked) await Gruppen.ansageSetzen(gid, titel || text);
+      $('fest-titel').value = ''; $('fest-text').value = ''; $('fest-oben').checked = false;
+      status('eingetragen, steht unter Gemeinsam');
+    } finally {
+      knopf.disabled = false;
+    }
   });
-  $('ansage-text')?.addEventListener('keydown', e => { if (e.key === 'Enter') $('btn-ansage').click(); });
   $('btn-ansage-weg')?.addEventListener('click', async () => {
     await Gruppen.ansageSetzen(gid, '');
-    status('Ansage entfernt');
+    status('ausgeblendet');
   });
 
   // --- Festlegung ---

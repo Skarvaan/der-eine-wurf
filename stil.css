@@ -1529,3 +1529,43 @@ button.wert-kachel:active { background: rgba(201,143,42,0.18); border-top-color:
   .tafel-name { flex-basis: 100%; }
   .tafel-wert { flex: 1 1 0; }
 }
+
+/* ============================================================
+   GEMEINSAM als Chronik (geteilt.js)
+   ============================================================ */
+.chronik-werkzeuge { display: flex; flex-wrap: wrap; align-items: end; gap: 0 10px; }
+.chronik-werkzeuge .feld { flex: 1 1 220px; }
+.chronik-werkzeuge .knopf-klein { margin-bottom: 12px; min-height: var(--tipp); }
+.chronik-tag {
+  margin: 14px 0 8px; font-size: 12px; font-weight: 600;
+  text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-leise);
+}
+.eintrag.ist-neu { border-left-color: var(--blau-hell); }
+.marke.neu { border-color: var(--blau-hell); background: var(--blau); color: #0d1418; }
+
+/* Schreibformular als aufklappbare Karte */
+.schreib-karte > summary {
+  min-height: var(--tipp); display: flex; align-items: center; gap: 10px;
+  cursor: pointer; list-style: none;
+  font-family: var(--schrift-kopf); font-size: 17px; color: var(--messing-hell);
+}
+.schreib-karte > summary::-webkit-details-marker { display: none; }
+.schreib-plus {
+  width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center;
+  border: 1px solid var(--messing); border-radius: 50%; font-size: 18px; line-height: 1;
+  transition: transform 0.15s;
+}
+.schreib-karte[open] .schreib-plus { transform: rotate(45deg); }
+.schreib-karte[open] > summary { margin-bottom: 8px; }
+
+/* Zahl neuer Einträge am Zonenknopf „Gemeinsam“ */
+.zone-knopf[data-neu]::after {
+  content: attr(data-neu);
+  display: inline-block; min-width: 20px; height: 20px; margin-left: 8px; padding: 0 6px;
+  border-radius: 10px; background: var(--blau-hell); color: #0d1418;
+  font-size: 12px; line-height: 20px; text-align: center; vertical-align: middle;
+}
+
+/* Kästchen mit Text daneben, 44 px Tippfläche */
+.haken { display: flex; align-items: center; gap: 10px; min-height: var(--tipp); margin: 0 0 8px; cursor: pointer; font-size: 14px; }
+.haken input { width: 22px; height: 22px; accent-color: var(--messing); flex: 0 0 auto; }

@@ -193,9 +193,10 @@
     <!-- ANSAGE der Spielleitung. Steht über allen Zonen, damit sie
          niemand verpasst. Gefüllt in app.js (ansageZeigen). -->
     <div class="ansage" id="ansage" role="status" hidden>
-      <span class="ansage-marke">Spielleitung</span>
+      <span class="ansage-marke">Neu von der Spielleitung</span>
       <span class="ansage-text" id="ansage-text-anzeige"></span>
-      <button type="button" class="ansage-zu" id="ansage-zu" aria-label="Ansage ausblenden">×</button>
+      <button type="button" class="knopf-klein" id="ansage-ansehen">In Gemeinsam</button>
+      <button type="button" class="ansage-zu" id="ansage-zu" aria-label="Hinweis ausblenden">×</button>
     </div>
 
     <!-- ====================================================
@@ -219,7 +220,11 @@
          ==================================================== -->
     <section id="zone-geteilt" class="ansicht">
       <div class="untertabs" id="geteilt-tabs">
-        <button type="button" class="untertab aktiv" data-typ="journal">Journal</button>
+        <!-- „Alles“ ist die Chronik: jeder Eintrag aus allen vier
+             Arten, neueste zuerst. Am Tisch wird offline gespielt,
+             hier sammelt sich, was passiert ist. -->
+        <button type="button" class="untertab aktiv" data-typ="alles">Alles</button>
+        <button type="button" class="untertab" data-typ="journal">Journal</button>
         <button type="button" class="untertab" data-typ="indiz">Indizien</button>
         <button type="button" class="untertab" data-typ="ort">Orte</button>
         <button type="button" class="untertab" data-typ="nsc">Personen</button>

@@ -28,6 +28,7 @@ const TYP_BEZEICHNUNG = {
 };
 
 const TYP_HINWEIS = {
+  alles:   'Alles, was in der Runde festgehalten wurde, neueste zuerst. Gewürfelt wird am Tisch, hier sammelt sich, was dabei passiert ist.',
   journal: 'Was ist passiert? Jeder darf schreiben — auch aus Sicht des eigenen Charakters.',
   indiz:   'Was ihr gefunden habt. Legt der Spielleiter an, sobald es entdeckt wurde.',
   ort:     'Orte, Karten, Beschreibungen. Für Karten einen Bildlink einfügen.',
@@ -36,7 +37,28 @@ const TYP_HINWEIS = {
 
 let gid = null;
 let alle = [];
-let aktiverTyp = 'journal';
+let aktiverTyp = 'alles';
+let suche = '';
+
+/* „Neu“-Markierung: Was seit dem letzten „Alles gelesen“ von
+   jemand anderem eingetragen wurde. Gemerkt pro Runde auf diesem
+   Gerät (localStorage), denn wer was gelesen hat, ist keine
+   Information, die in die Datenbank gehört. */
+const gesehenSchluessel = () => `dew:gesehen:${gid}`;
+function gesehenBis() {
+  try { return parseInt(localStorage.getItem(gesehenSchluessel()) || '0', 10); } catch (e) { return 0; }
+}
+function istNeu(e) {
+  return e.autorUid !== sitzung.nutzer?.uid && (e.angelegt?.seconds || 0) * 1000 > gesehenBis();
+}
+
+/** Zahl der neuen Einträge am Zonenknopf „Gemeinsam“ */
+function neuZaehlerSetzen() {
+  const knopf = $('zone-knopf-geteilt');
+  if (!knopf) return;
+  const zahl = alle.filter(istNeu).length;
+  if (zahl) knopf.dataset.neu = String(zahl); else delete knopf.dataset.neu;
+}
 let aboBeenden = null;
 let zeichnenAusstehend = false;
 
@@ -76,6 +98,7 @@ export function starteGeteilt(gruppenId) {
   aboBeenden = Geteilt.abonnieren(gid, (eintraege) => {
     // Neueste zuerst
     alle = eintraege.sort((a, b) => (b.angelegt?.seconds || 0) - (a.angelegt?.seconds || 0));
+    neuZaehlerSetzen();
     zeichnenSicher();
   });
   merkeAbo(aboBeenden);
@@ -89,35 +112,98 @@ function zeichnen() {
   const behaelter = $('geteilt-bereich');
   if (!behaelter) return;
 
-  const eintraege = alle.filter(e => e.typ === aktiverTyp);
+  const s = suche.trim().toLowerCase();
+  const eintraege = alle
+    .filter(e => aktiverTyp === 'alles' || e.typ === aktiverTyp)
+    .filter(e => !s || `${e.titel} ${e.text} ${e.autorName}`.toLowerCase().includes(s));
+  const neue = alle.filter(istNeu).length;
 
-  // Wer darf hier etwas anlegen?
-  const darfAnlegen = sitzung.istSL || aktiverTyp === 'journal';
+  // Wer darf hier etwas anlegen? Spieler nur ins Journal; in
+  // „Alles“ landet ihr Eintrag deshalb automatisch dort.
+  const darfAnlegen = sitzung.istSL || aktiverTyp === 'journal' || aktiverTyp === 'alles';
 
   behaelter.innerHTML = `
-    ${darfAnlegen ? formular() : ''}
+    ${darfAnlegen ? formular(!alle.length) : ''}
     <div class="karte karte-geteilt">
       <div class="karte-kopf">
-        <h2>${TYP_BEZEICHNUNG[aktiverTyp]}</h2>
+        <h2>${aktiverTyp === 'alles' ? 'Chronik' : TYP_BEZEICHNUNG[aktiverTyp]}</h2>
         <span class="hinweis">${TYP_HINWEIS[aktiverTyp]}</span>
       </div>
+      <div class="chronik-werkzeuge">
+        <label class="feld"><span>Durchsuchen</span>
+          <input type="search" id="geteilt-suche" value="${sicher(suche)}" placeholder="z. B. Jorge, Schlüssel, Kirchturm"></label>
+        ${neue ? `<button type="button" class="knopf-klein" id="btn-gelesen">${neue} neu · alles gelesen</button>` : ''}
+      </div>
       ${eintraege.length
-        ? eintraege.map(eintrag).join('')
-        : '<p class="leise">Noch nichts hier.</p>'}
+        ? tageGruppiert(eintraege)
+        : `<p class="leise">${s ? 'Nichts gefunden.' : 'Noch nichts hier. Was am Tisch passiert, lässt sich oben festhalten.'}</p>`}
     </div>
   `;
 
+  behaelter.querySelector('.schreib-karte')?.addEventListener('toggle', (ev) => {
+    schreibenOffen = ev.target.open;
+  });
+
   if (darfAnlegen) bindeFormular();
   bindeEintraege(behaelter);
+
+  // Bei jeder Eingabe neu zeichnen und den Fokus samt Schreibmarke
+  // zurück ins Suchfeld setzen, sonst tippt man ins Leere.
+  $('geteilt-suche')?.addEventListener('input', (ev) => {
+    suche = ev.target.value;
+    const pos = ev.target.selectionStart;
+    zeichnen();
+    const feld = $('geteilt-suche');
+    if (feld) { feld.focus(); feld.setSelectionRange(pos, pos); }
+  });
+  $('btn-gelesen')?.addEventListener('click', () => {
+    try { localStorage.setItem(gesehenSchluessel(), String(Date.now())); } catch (e) {}
+    neuZaehlerSetzen();
+    zeichnen();
+  });
 }
 
-function formular() {
+/** Einträge nach Tag zusammenfassen: Am Spieltisch denkt man in
+    Abenden („letztes Mal“), nicht in einer endlosen Liste. */
+function tageGruppiert(eintraege) {
+  const tage = [];
+  eintraege.forEach(e => {
+    const datum = e.angelegt?.toDate ? e.angelegt.toDate() : null;
+    const tag = datum
+      ? datum.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })
+      : 'Gerade eben';
+    const letzter = tage[tage.length - 1];
+    if (letzter && letzter.tag === tag) letzter.liste.push(e);
+    else tage.push({ tag, liste: [e] });
+  });
+  return tage.map(t => `
+    <h3 class="chronik-tag">${sicher(t.tag)}</h3>
+    ${t.liste.map(eintrag).join('')}`).join('');
+}
+
+/* Das Formular steht oben, aber zugeklappt: Meist wird gelesen,
+   nicht geschrieben. Ob es offen ist, überlebt das Neuzeichnen
+   (neuer Eintrag eines anderen), sonst klappt es einem unter den
+   Fingern zu. Ohne einen einzigen Eintrag ist es gleich offen. */
+let schreibenOffen = false;
+
+function formular(leer = false) {
+  // In „Alles“ wählt die SL die Art; Spieler schreiben immer ins Journal.
+  const artWahl = aktiverTyp === 'alles' && sitzung.istSL;
+  const titel = sitzung.istSL ? 'Für alle festhalten' : 'Ins Journal schreiben';
   return `
-    <div class="karte">
+    <details class="karte schreib-karte" ${schreibenOffen || leer ? 'open' : ''}>
+      <summary><span class="schreib-plus" aria-hidden="true">+</span> ${titel}</summary>
       <div class="karte-kopf">
-        <h2>Neuer Eintrag</h2>
-        ${!sitzung.istSL ? '<span class="hinweis">Du kannst ins Journal schreiben. Indizien, Orte und Personen trägt der Spielleiter ein.</span>' : ''}
+        <span class="hinweis">${sitzung.istSL
+          ? 'Was die Gruppe erfahren oder erlebt hat. Alle in der Runde sehen es sofort.'
+          : 'Was ist passiert, was hat deine Figur erfahren? Alle in der Runde lesen mit. Private Gedanken gehören ins Notizbuch auf deinem Bogen.'}</span>
       </div>
+      ${artWahl ? `
+      <label class="feld"><span>Art</span>
+        <select id="neu-art">
+          ${Object.entries(TYP_BEZEICHNUNG).map(([k, b]) => `<option value="${k}">${b}</option>`).join('')}
+        </select></label>` : ''}
       <label class="feld">
         <span>Überschrift</span>
         <input type="text" id="neu-titel" placeholder="${aktiverTyp === 'journal' ? 'z. B. Die Nacht in der Werkstatt' : 'Kurzer Name'}">
@@ -126,22 +212,23 @@ function formular() {
         <span>Text</span>
         <textarea id="neu-text" rows="4"></textarea>
       </label>
-      ${aktiverTyp === 'ort' ? `
+      ${aktiverTyp === 'ort' || artWahl ? `
       <label class="feld">
-        <span>Bildlink (optional) — für Karten und Skizzen</span>
+        <span>Bildlink (optional), für Karten und Skizzen</span>
         <input type="url" id="neu-bild" placeholder="https://…">
       </label>` : ''}
       <button type="button" class="knopf knopf-haupt" id="btn-neu">Eintragen</button>
-    </div>`;
+    </details>`;
 }
 
 function eintrag(e) {
   const darfAendern = sitzung.istSL || (e.typ === 'journal' && e.autorUid === sitzung.nutzer.uid);
 
   return `
-    <div class="eintrag" data-id="${e.id}">
+    <div class="eintrag ${istNeu(e) ? 'ist-neu' : ''}" data-id="${e.id}">
       <div class="eintrag-kopf">
         <h4>${sicher(e.titel || 'Ohne Titel')}</h4>
+        ${istNeu(e) ? '<span class="marke neu">neu</span>' : ''}
         <span class="marke ${e.typ}">${TYP_BEZEICHNUNG[e.typ]}</span>
       </div>
       ${e.bild ? `<img src="${sicher(e.bild)}" alt="" style="max-width:100%;border-radius:8px;margin-bottom:8px">` : ''}
@@ -164,12 +251,14 @@ function bindeFormular() {
     const titel = $('neu-titel').value.trim();
     const text  = $('neu-text').value.trim();
     const bild  = $('neu-bild')?.value.trim() || '';
+    const typ = aktiverTyp !== 'alles' ? aktiverTyp
+      : (sitzung.istSL ? ($('neu-art')?.value || 'journal') : 'journal');
 
     if (!titel && !text) return;
 
     $('btn-neu').disabled = true;
     try {
-      await Geteilt.anlegen(gid, { typ: aktiverTyp, titel, text, bild });
+      await Geteilt.anlegen(gid, { typ, titel, text, bild });
       $('neu-titel').value = '';
       $('neu-text').value = '';
       if ($('neu-bild')) $('neu-bild').value = '';

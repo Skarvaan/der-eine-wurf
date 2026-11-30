@@ -39,7 +39,7 @@ charakter.js          Zone „Mein Charakter“
 geteilt.js            Zone „Gemeinsam“
 sl.js                 Zone „Spielleitung“ (Vorbereitung: Fall, Welt, Tabellen, Runde)
 spieltisch.js         Zone „Spieltisch“ — nur SL, ersetzt dort „Mein
-                      Charakter“: Gruppe, NSC/Gegner, Ansage, Spickzettel
+                      Charakter“: Gruppe, NSC/Gegner, Festhalten, Spickzettel
 regelwerk.js          Bootstrapt die öffentliche Seite regelwerk.html
 daten/regeln.js       Die Regeltexte (Datenquelle)
 daten/regeln-render.js  Baut daraus HTML — von app.js UND regelwerk.js
@@ -166,7 +166,18 @@ merkt den Code beim Laden in `localStorage['dew:einladungsCode']`
 (überlebt Anmeldung/Registrierung), eingelöst wird er per Knopf auf
 der Rundenwahl. SL-Oberfläche: Tab „Runde“, Karte „Einladungslink“.
 
-## Spieltisch und Ansage — für die SL während des Spiels
+## Gespielt wird offline am Tisch
+
+Die Runden sitzen zusammen und würfeln mit echten Würfeln. Die App ist
+Nachschlagewerk und **Sammelstelle für das, was passiert**, keine
+Kommandozentrale. Daraus folgt: keine Ansagen im Befehlston
+(„Würfelt Initiative!“), Würfelknöpfe nur hinter `wuerfelnAktiv()`.
+„Gemeinsam“ startet mit der Chronik „Alles“ (alle Einträge, nach
+Tagen gruppiert, durchsuchbar, „neu“ seit `localStorage['dew:gesehen:{gid}']`,
+Zähler am Zonenknopf). Die SL arbeitet digital: Tracken, Nachschauen,
+LP abziehen gehört auf den Spieltisch.
+
+## Spieltisch und Hinweis — für die SL während des Spiels
 
 Die SL sieht in ihrer Runde statt „Mein Charakter“ die Zone
 „Spieltisch“ (`gruppeOeffnen()` in app.js schaltet die Zonenknöpfe um;
@@ -174,7 +185,7 @@ charakter.js startet für die SL gar nicht). NSC liegen in `sl` als
 `typ: 'nsc'` mit `stufe` (person/schwach/normal/stark/monster), `lp`,
 `lpMax`, `notiz`, `aus`, `nr`. Die Gegnerwerte liest spieltisch.js aus
 der Tabelle „Gegner“ in `daten/regeln.js`, nicht doppelt pflegen.
-Die **Ansage** steht im Gruppendokument als `ansage: { text, zeit }`
+Der **Hinweis oben** (Häkchen beim Festhalten) steht im Gruppendokument als `ansage: { text, zeit }`
 (`Gruppen.ansageSetzen`), app.js zeigt sie als Banner über allen Zonen;
 × merkt sich die `zeit` in `localStorage['dew:ansageGesehen']`. Nichts
 Geheimes hinein: Das Gruppendokument lesen auch Eingeladene.

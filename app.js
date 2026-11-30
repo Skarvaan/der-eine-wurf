@@ -699,6 +699,9 @@ function zonenAufbauen() {
     $('konto-dialog').close();
     Auth.abmelden();
   });
+  // Der Hinweis zeigt nur die Überschrift; der ganze Eintrag
+  // steht in „Gemeinsam“ (Chronik).
+  $('ansage-ansehen').addEventListener('click', () => zoneWaehlen('zone-geteilt'));
   $('ansage-zu').addEventListener('click', () => {
     const a = sitzung.gruppe?.ansage;
     if (a) { try { localStorage.setItem(ANSAGE_SCHLUESSEL, String(a.zeit)); } catch (e) {} }
