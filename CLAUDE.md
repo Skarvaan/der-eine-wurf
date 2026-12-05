@@ -209,6 +209,16 @@ Kapitel zur Auswahl: alle für Spieler sichtbaren plus „Sonstiges“.
 Das Formular lebt in `#hausregel-sl`; der Spieltisch springt per
 Ereignis `hausregel-neu` dorthin.
 
+## SL ändert Charaktere (Spielleitung → Charaktere)
+
+Jede Karte zeigt „Gespielt von …“ (aus `gruppe.mitglieder[besitzer]`).
+LP, Stabilität, Schicksal per −/+ und Attribute/Fertigkeiten im Modus
+„Werte ändern“ schreiben SOFORT einzelne Felder (Punktpfad
+`attribute.koerper`), Texte über „Texte speichern“. Die Firestore-Regel
+erlaubt der SL das schon. Grenze: Speichert ein Spieler danach seinen
+Bogen mit ungespeicherten Änderungen, schreibt charakter.js das ganze
+Dokument und überschreibt die SL-Änderung.
+
 ## Konto — Name, E-Mail, Passwort
 
 `<dialog id="konto-dialog">` in spiel.html, erreichbar über „Konto“ in

@@ -50,6 +50,12 @@ let gid = null;
 let notizen = [];       // alles aus der Sammlung "sl"
 let charaktere = [];
 let aktiverTab = 'uebersicht';
+
+/* Charaktere, deren Werte die SL gerade ändert (IDs). Ein Set
+   statt einer einzelnen ID: Am PC stehen mehrere Karten
+   nebeneinander, und man will zwei Figuren gleichzeitig anpassen
+   können. Überlebt das Neuzeichnen nach jedem Schreibvorgang. */
+const inBearbeitung = new Set();
 let aktiverFallId = null;
 let abos = [];
 let zeichnenAusstehend = false;
@@ -59,7 +65,11 @@ let zeichnenAusstehend = false;
 function zeichnenSicher() {
   // Nicht neu zeichnen, solange getippt wird oder etwas offen
   // ist — sonst überschreibt der Datenbankstand die Eingaben.
-  if (nutzerTippt() || hatOffeneAenderungen('fall')) {
+  // Dazu zählen auch getippte, noch nicht gespeicherte Texte an
+  // einer Figur (siehe slTextfelderHtml): Ändert ein Spieler
+  // währenddessen seine LP, würde das Neuzeichnen sie sonst löschen.
+  if (nutzerTippt() || hatOffeneAenderungen('fall')
+      || document.querySelector('.sl-textfelder[data-geaendert]')) {
     zeichnenAusstehend = true;
     return;
   }
@@ -147,45 +157,85 @@ function zeichnen() {
    1  CHARAKTERÜBERSICHT
    ============================================================ */
 
-function zeichneUebersicht(behaelter) {
-  if (!charaktere.length) {
-    behaelter.innerHTML = `<div class="karte"><div class="karte-kopf"><h2>Charaktere</h2></div>
-      <p class="hinweis-schild">Noch keine Charaktere. Lade deine Spieler unter „Runde“ ein.</p></div>`;
-    return;
-  }
+/* Werte, die sich aus den Attributen ergeben. Bewusst hier
+   nachgerechnet statt aus charakter.js importiert: Die Zonen
+   kennen einander laut Architektur nicht. */
+const lpMaxVon   = (c) => 10 + (c.attribute?.koerper || 0) * 2 + (c.bonusLp || 0);
+const stabMaxVon = (c) => 10 + (c.attribute?.wille || 0) * 2 + (c.bonusStab || 0);
 
-  /* Die SL sieht hier nur Charaktere, die schon in der Runde liegen
-     (Werkstatt-Charaktere sind laut firestore.rules nur für ihre
-     Besitzer lesbar). Deshalb kann sie auch nur diese als PDF
-     sichern, ohne dass dafür eine eigene Prüfung nötig wäre. */
-  behaelter.innerHTML = `
-    <div class="speichern-oben">
-      <span class="leise" style="font-size:13px">${charaktere.length === 1 ? 'Ein Charakter' : charaktere.length + ' Charaktere'} in dieser Runde</span>
-      <button type="button" class="knopf knopf-pdf" id="btn-alle-pdf">Alle als PDF sichern</button>
-    </div>
-    <div class="bogen-gitter">${charaktere.map(c => {
-    const lpMax   = 10 + (c.attribute?.koerper || 0) * 2 + (c.bonusLp || 0);
-    const stabMax = 10 + (c.attribute?.wille || 0) * 2 + (c.bonusStab || 0);
-    const vt      = 10 + (c.attribute?.geschick || 0) + (c.fertigkeiten?.nahkampf || 0);
+/** Wer spielt diese Figur? Aus der Mitgliederliste der Runde. */
+function spielerName(c) {
+  if (!c.besitzer) return 'unbekannt';
+  if (c.besitzer === sitzung.nutzer?.uid) return 'dir';
+  return sitzung.gruppe?.mitglieder?.[c.besitzer]?.name || 'jemandem, der die Runde verlassen hat';
+}
 
+function slZaehler(c, feld, titel, wert, max, mitKlasse = true) {
+  return `
+    <div class="zaehler">
+      <span class="titel">${titel}</span>
+      <button type="button" data-sl-zaehler="${feld}:-1" aria-label="${titel} minus 1">−</button>
+      ${mitKlasse ? messgeraet(wert, max) : messgeraet(wert, max).replace(/messgeraet (ok|warnung|gefahr)/, 'messgeraet')}
+      <button type="button" data-sl-zaehler="${feld}:1" aria-label="${titel} plus 1">+</button>
+    </div>`;
+}
 
-    return `
-    <div class="karte">
+/** Die rechte Seite einer Wertzeile: im Bearbeiten-Modus −/+ */
+function slWertRechts(art, k, wert, min, max, modus) {
+  if (!modus) return `<span class="stand">${wert}</span>`;
+  return `
+    <button type="button" class="stufe" data-sl-wert="${art}:${k}:-1" ${wert <= min ? 'disabled' : ''} aria-label="weniger">−</button>
+    <span class="stand">${wert}</span>
+    <button type="button" class="stufe" data-sl-wert="${art}:${k}:1" ${wert >= max ? 'disabled' : ''} aria-label="mehr">+</button>`;
+}
+
+/** Textfelder zum Ändern. Jede Zeile hat data-sl-feld; gespeichert
+    wird alles auf einmal mit „Texte speichern“, damit beim Tippen
+    nicht bei jedem Buchstaben geschrieben wird. */
+function slTextfelderHtml(c) {
+  const feld = (schluessel, titel, wert, betont = false) => `
+    <label class="feld${betont ? ' feld-betont' : ''}"><span>${titel}</span>
+      <input type="text" data-sl-feld="${schluessel}" value="${sicher(wert || '')}"></label>`;
+  const staerken = [...(c.staerken || [])];
+  while (staerken.length < (c.wesen ? 1 : 3)) staerken.push('');
+  const makel = [...(c.makel || [])];
+  if (!makel.length || (makel[makel.length - 1] || '').trim()) makel.push('');
+  return `
+    <div class="sl-textfelder">
+      <h3 class="chronik-tag">Texte ändern</h3>
+      ${feld('name', 'Name', c.name)}
+      ${feld('hintergrund', 'Ein Satz, wer die Figur ist', c.hintergrund)}
+      ${staerken.map((x, i) => feld('staerke' + i, 'Stärke ' + (i + 1), x)).join('')}
+      ${makel.map((x, i) => feld('makel' + i, 'Makel ' + (i + 1), x, true)).join('')}
+      ${c.wesen ? feld('gabe', 'Gabe', c.gabe) + feld('bann', 'Bann', c.bann, true)
+        + feld('zeichen', 'Zeichen', c.zeichen) + feld('ventil', 'Ventil', c.ventil) : ''}
+      ${feld('anker', 'Anker', c.anker)}
+      ${feld('riss', 'Riss', c.riss)}
+      <label class="feld"><span>Ausrüstung</span>
+        <textarea data-sl-feld="ausruestung" rows="3">${sicher(c.ausruestung || '')}</textarea></label>
+      <label class="feld"><span>Narben (eine pro Zeile)</span>
+        <textarea data-sl-feld="narben" rows="2">${sicher((c.narben || []).join(NEUE_ZEILE))}</textarea></label>
+      <button type="button" class="knopf knopf-haupt" data-sl-texte>Texte speichern</button>
+    </div>`;
+}
+
+function charakterKarteHtml(c) {
+  const lpMax = lpMaxVon(c), stabMax = stabMaxVon(c);
+  const vt = 10 + (c.attribute?.geschick || 0) + (c.fertigkeiten?.nahkampf || 0);
+  const modus = inBearbeitung.has(c.id);
+  return `
+    <div class="karte" data-charakter="${sicher(c.id)}">
       <div class="karte-kopf">
         <h2>${sicher(c.name || 'Ohne Namen')}</h2>
-        ${c.hintergrund ? `<span class="hinweis">${sicher(c.hintergrund)}</span>` : ''}
+        <button type="button" class="knopf-klein ${modus ? 'knopf-haupt' : ''}" data-sl-bearbeiten>
+          ${modus ? 'Fertig' : 'Werte ändern'}</button>
+        <span class="hinweis"><b>Gespielt von ${sicher(spielerName(c))}</b>${c.hintergrund ? ` · ${sicher(c.hintergrund)}` : ''}</span>
       </div>
 
-      <div class="zaehler">
-        <span class="titel">LP</span>
-        ${messgeraet(c.lp, lpMax)}
-        <span class="titel">Stabilität</span>
-        ${messgeraet(c.stab, stabMax)}
-        <span class="titel">VT</span>
-        <span class="stand" style="flex:0 0 auto">${vt}</span>
-        <span class="titel">Schicksal</span>
-        <span class="stand" style="flex:0 0 auto">${c.sp || 0}</span>
-      </div>
+      ${slZaehler(c, 'lp', 'LP', c.lp ?? lpMax, lpMax)}
+      ${slZaehler(c, 'stab', 'Stabilität', c.stab ?? stabMax, stabMax)}
+      ${slZaehler(c, 'sp', 'Schicksal', c.sp || 0, 3, false)}
+      <p class="leise" style="font-size:13px;margin:0 0 10px">Verteidigung ${vt}</p>
 
       ${c.fertig ? '' : '<p class="warnschild">Noch im Baukasten, nicht fertig.</p>'}
 
@@ -196,17 +246,18 @@ function zeichneUebersicht(behaelter) {
       <details class="sl-werte" open>
         <summary>Attribute</summary>
         ${Object.entries(ATTRIBUTE).map(([k, bez]) =>
-          wertZeile(k, bez, `<span class="stand">${c.attribute?.[k] ?? '–'}</span>`)).join('')}
+          wertZeile(k, bez, slWertRechts('attribut', k, c.attribute?.[k] ?? 0, 1, 7, modus))).join('')}
       </details>
       <details class="sl-werte" open>
         <summary>Fertigkeiten</summary>
         ${Object.entries(FERTIGKEITEN).map(([k, bez]) =>
-          wertZeile(k, bez, `<span class="stand">${c.fertigkeiten?.[k] || 0}</span>`,
-            { gedimmt: !(c.fertigkeiten?.[k] > 0) })).join('')}
+          wertZeile(k, bez, slWertRechts('fertigkeit', k, c.fertigkeiten?.[k] || 0, 0, 5, modus),
+            { gedimmt: !modus && !(c.fertigkeiten?.[k] > 0) })).join('')}
       </details>
 
+      ${modus ? slTextfelderHtml(c) : `
       <ul class="liste">
-        ${(c.staerken || []).slice(0, c.wesen ? 1 : 3).filter(Boolean).map(s => `<li><span style="flex:1">${sicher(s)}</span><span class="marke ort">Stärke</span></li>`).join('')}
+        ${(c.staerken || []).slice(0, c.wesen ? 1 : 3).filter(Boolean).map(x => `<li><span style="flex:1">${sicher(x)}</span><span class="marke ort">Stärke</span></li>`).join('')}
         ${c.wesen && (c.gabe || '').trim() ? `<li><span style="flex:1">${sicher(c.gabe)}</span><span class="marke indiz">Gabe</span></li>` : ''}
         ${(c.makel || []).filter(Boolean).map(m => `<li><span style="flex:1">${sicher(m)}</span><span class="marke sl">Makel</span></li>`).join('')}
         ${c.wesen && (c.bann || '').trim() ? `<li><span style="flex:1">${sicher(c.bann)}</span><span class="marke sl">Bann</span></li>` : ''}
@@ -216,7 +267,7 @@ function zeichneUebersicht(behaelter) {
 
       ${c.wesen ? `
       <p class="warnschild" style="margin-top:10px">
-        <b>Ventil:</b> ${sicher((c.ventil || '').trim() || 'nicht festgelegt')} — normale Erholung greift bei dieser Figur nicht.
+        <b>Ventil:</b> ${sicher((c.ventil || '').trim() || 'nicht festgelegt')}. Normale Erholung greift bei dieser Figur nicht.
       </p>` : ''}
 
       ${c.anker || c.riss ? `
@@ -226,7 +277,7 @@ function zeichneUebersicht(behaelter) {
       </p>` : ''}
 
       ${(c.ausruestung || '').trim() ? `
-      <p class="hinweis-schild" style="margin-top:10px;white-space:pre-line"><b>Ausrüstung:</b> ${sicher(c.ausruestung)}</p>` : ''}
+      <p class="hinweis-schild" style="margin-top:10px;white-space:pre-line"><b>Ausrüstung:</b> ${sicher(c.ausruestung)}</p>` : ''}`}
 
       <!-- Das Notizbuch liegt in einer eigenen Sammlung (nur Besitzer
            und SL lesen). Erst auf Knopfdruck laden: sonst hinge an
@@ -245,7 +296,28 @@ function zeichneUebersicht(behaelter) {
         <button type="button" class="knopf-klein" data-pdf="${sicher(c.id)}">PDF</button>
       </div>
     </div>`;
-  }).join('')}</div>`;
+}
+
+const NEUE_ZEILE = String.fromCharCode(10);
+
+function zeichneUebersicht(behaelter) {
+  if (!charaktere.length) {
+    behaelter.innerHTML = `<div class="karte"><div class="karte-kopf"><h2>Charaktere</h2></div>
+      <p class="hinweis-schild">Noch keine Charaktere. Lade deine Spieler unter „Runde“ ein.</p></div>`;
+    return;
+  }
+
+  /* Die SL sieht hier nur Charaktere, die schon in der Runde liegen
+     (Werkstatt-Charaktere sind laut firestore.rules nur für ihre
+     Besitzer lesbar). Deshalb kann sie auch nur diese als PDF
+     sichern, ohne dass dafür eine eigene Prüfung nötig wäre. */
+  behaelter.innerHTML = `
+    <div class="speichern-oben">
+      <span class="leise" style="font-size:13px">${charaktere.length === 1 ? 'Ein Charakter' : charaktere.length + ' Charaktere'} in dieser Runde</span>
+      <button type="button" class="knopf knopf-pdf" id="btn-alle-pdf">Alle als PDF sichern</button>
+    </div>
+    <p class="hinweis-schild">Unter „Werte ändern“ lässt sich jede Figur direkt anpassen. LP, Stabilität und Schicksal ändern sich mit − und + sofort, auch auf dem Gerät der Spielenden. Hat dort gerade jemand ungespeicherte Änderungen, gewinnt beim Speichern seine Fassung.</p>
+    <div class="bogen-gitter">${charaktere.map(charakterKarteHtml).join('')}</div>`;
 
   // FP vergeben
   behaelter.querySelectorAll('[data-fp]').forEach(knopf => {
@@ -258,6 +330,7 @@ function zeichneUebersicht(behaelter) {
   });
 
   bindeHilfe(behaelter);
+  bindeSlBearbeiten(behaelter);
 
   // Achtung: data-notizbuch-von landet als dataset.notizbuchVon
   behaelter.querySelectorAll('[data-notizbuch-von]').forEach(det => {
@@ -304,6 +377,84 @@ function zeichneUebersicht(behaelter) {
       status('geheilt');
     });
   });
+}
+
+/* Alle Änderungen der SL an einer Figur werden SOFORT geschrieben
+   (wie FP vergeben): Am Tisch soll ein Tipp auf „−“ reichen, ohne
+   danach noch an Speichern denken zu müssen. Nur die Textfelder
+   haben einen eigenen Knopf, weil dort getippt wird. */
+function bindeSlBearbeiten(behaelter) {
+  const figur = (el) => charaktere.find(x => x.id === el.closest('[data-charakter]')?.dataset.charakter);
+
+  behaelter.querySelectorAll('.sl-textfelder').forEach(f =>
+    f.addEventListener('input', () => { f.dataset.geaendert = '1'; }));
+
+  behaelter.querySelectorAll('[data-sl-bearbeiten]').forEach(k => k.addEventListener('click', () => {
+    const c = figur(k); if (!c) return;
+    const offen = k.closest('[data-charakter]').querySelector('.sl-textfelder[data-geaendert]');
+    if (offen && !confirm('Die geänderten Texte sind noch nicht gespeichert. Trotzdem schließen?')) return;
+    if (inBearbeitung.has(c.id)) inBearbeitung.delete(c.id); else inBearbeitung.add(c.id);
+    zeichnen();
+  }));
+
+  // Achtung: data-sl-zaehler landet als dataset.slZaehler
+  behaelter.querySelectorAll('[data-sl-zaehler]').forEach(k => k.addEventListener('click', async () => {
+    const c = figur(k); if (!c) return;
+    const [feld, schritt] = k.dataset.slZaehler.split(':');
+    const max = { lp: lpMaxVon(c), stab: stabMaxVon(c), sp: 3 }[feld];
+    const jetzt = c[feld] ?? (feld === 'sp' ? 0 : max);
+    const neu = Math.max(0, Math.min(max, jetzt + parseInt(schritt, 10)));
+    if (neu === jetzt) return;
+    await Charaktere.aendern(gid, c.id, { [feld]: neu });
+  }));
+
+  behaelter.querySelectorAll('[data-sl-wert]').forEach(k => k.addEventListener('click', async () => {
+    const c = figur(k); if (!c) return;
+    const [art, schluessel, schritt] = k.dataset.slWert.split(':');
+    const pfad = art === 'attribut' ? 'attribute' : 'fertigkeiten';
+    const [min, max] = art === 'attribut' ? [1, 7] : [0, 5];
+    const neu = Math.max(min, Math.min(max, (c[pfad]?.[schluessel] || 0) + parseInt(schritt, 10)));
+    // Punktpfad: ändert nur diesen einen Wert, nicht die ganze Liste
+    const aenderung = { [`${pfad}.${schluessel}`]: neu };
+    // Sinkt Körper oder Wille, dürfen LP/Stabilität nicht über dem
+    // neuen Maximum stehen bleiben.
+    const probe = { ...c, [pfad]: { ...c[pfad], [schluessel]: neu } };
+    if ((c.lp ?? 0) > lpMaxVon(probe)) aenderung.lp = lpMaxVon(probe);
+    if ((c.stab ?? 0) > stabMaxVon(probe)) aenderung.stab = stabMaxVon(probe);
+    await Charaktere.aendern(gid, c.id, aenderung);
+  }));
+
+  behaelter.querySelectorAll('[data-sl-texte]').forEach(k => k.addEventListener('click', async () => {
+    const c = figur(k); if (!c) return;
+    const karte = k.closest('[data-charakter]');
+    const wert = (f) => karte.querySelector(`[data-sl-feld="${f}"]`)?.value.trim() ?? '';
+    const sammle = (praefix) => [...karte.querySelectorAll(`[data-sl-feld^="${praefix}"]`)]
+      .map(el => el.value.trim());
+    const aenderung = {
+      name: wert('name'), hintergrund: wert('hintergrund'),
+      anker: wert('anker'), riss: wert('riss'), ausruestung: wert('ausruestung'),
+      // Leere Zeilen am Ende fallen weg, leere in der Mitte bleiben
+      // stehen, damit die Reihenfolge erhalten bleibt.
+      // Bei Wesen ist nur Stärke 1 sichtbar; die übrigen bleiben
+      // unangetastet im Charakter stehen (wie in charakter.js).
+      staerken: (() => { const st = [...(c.staerken || [])]; sammle('staerke').forEach((v, i) => { st[i] = v; }); return st; })(),
+      makel: sammle('makel').filter((m, i, l) => m || l.slice(i).some(Boolean)),
+      narben: wert('narben').split(NEUE_ZEILE).map(z => z.trim()).filter(Boolean)
+    };
+    if (c.wesen) Object.assign(aenderung, {
+      gabe: wert('gabe'), bann: wert('bann'), zeichen: wert('zeichen'), ventil: wert('ventil')
+    });
+    k.disabled = true;
+    try {
+      await Charaktere.aendern(gid, c.id, aenderung);
+      // Jetzt darf neu gezeichnet werden (zeigt den gespeicherten Stand)
+      delete karte.querySelector('.sl-textfelder')?.dataset.geaendert;
+      status('Texte gespeichert');
+      zeichnenSicher();
+    } finally {
+      k.disabled = false;
+    }
+  }));
 }
 
 /* ============================================================
