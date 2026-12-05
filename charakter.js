@@ -17,7 +17,12 @@ import { Charaktere, Notizbuch, Werkstatt } from './speicher.js';
 import { $, sicher, status, sitzung, merkeAbo, wuerfelnMit, wuerfelnAktiv, nutzerTippt,
          merkeAenderung, hatOffeneAenderungen, verwirfAenderung, alleSpeichern } from './app.js';
 import { druckeCharaktere } from './druckbogen.js';
-import { ATTRIBUTE, FERTIGKEITEN, wertZeile, bindeHilfe } from './daten/werte.js';
+import { ATTRIBUTE, FERTIGKEITEN, wertZeile, bindeHilfe, feldMitHilfe } from './daten/werte.js';
+
+/* Ein einzeiliges Textfeld für feldMitHilfe. aria-label ersetzt das
+   fehlende <label> (siehe feldMitHilfe in daten/werte.js). */
+const textfeld = (feld, wert, beschriftung, platzhalter = '') =>
+  `<input type="text" data-feld="${feld}" value="${sicher(wert || '')}" aria-label="${sicher(beschriftung)}"${platzhalter ? ` placeholder="${sicher(platzhalter)}"` : ''}>`;
 
 /* ------------------------------------------------------------
    Stammdaten
@@ -462,7 +467,7 @@ function zeichneBaukasten(behaelter) {
     ${speichernKopf()}
     <div class="karte">
       <div class="karte-kopf">
-        <h2>Schritt 1 — Wer bist du?</h2>
+        <h2>Schritt 1: Wer bist du?</h2>
       </div>
       <label class="feld">
         <span>Name</span>
@@ -478,7 +483,7 @@ function zeichneBaukasten(behaelter) {
     <div class="bogen-gitter">
       <div class="karte">
         <div class="karte-kopf">
-          <h2>Schritt 2 — Attribute</h2>
+          <h2>Schritt 2: Attribute</h2>
           <span class="hinweis">Alle starten auf 2. Verteile 7 Punkte, höchstens bis 5.</span>
         </div>
         <div class="punkte-anzeige ${attributRest === 0 ? 'passt' : attributRest < 0 ? 'zuviel' : 'offen'}">
@@ -492,7 +497,7 @@ function zeichneBaukasten(behaelter) {
 
       <div class="karte">
         <div class="karte-kopf">
-          <h2>Schritt 3 — Fertigkeiten</h2>
+          <h2>Schritt 3: Fertigkeiten</h2>
           <span class="hinweis">Alle starten auf 0. Verteile 10 Punkte, höchstens bis 3.</span>
         </div>
         <div class="punkte-anzeige ${fertigkeitRest === 0 ? 'passt' : fertigkeitRest < 0 ? 'zuviel' : 'offen'}">
@@ -508,7 +513,7 @@ function zeichneBaukasten(behaelter) {
 
     <div class="karte">
       <div class="karte-kopf">
-        <h2>Schritt 4 — Eigenschaften</h2>
+        <h2>Schritt 4: Eigenschaften</h2>
         <span class="hinweis">${istWesen
           ? 'Eine Stärke, ein Makel — deine <b>Gabe</b> nimmt den Platz der zweiten Stärke ein, dein <b>Bann</b> kommt als zusätzlicher Makel dazu (Schritt 5).'
           : 'Zwei Stärken, ein Makel. Konkret formulieren: „Hat Medizin studiert“ statt „klug“. Ist eine Eigenschaft relevant, gibt sie Vorteil oder Nachteil.'}</span>
@@ -530,7 +535,7 @@ function zeichneBaukasten(behaelter) {
          stabil, egal wie der Schalter steht. -->
     <div class="karte">
       <div class="karte-kopf">
-        <h2>Schritt 5 — Mensch oder Wesen?</h2>
+        <h2>Schritt 5: Mensch oder Wesen?</h2>
         <span class="schalter-text">Ich bin kein Mensch</span>
         <label class="schalter" title="Optionales Modul. Aus bedeutet: ganz normaler Mensch.">
           <input type="checkbox" id="schalter-wesen" ${istWesen ? 'checked' : ''}>
@@ -538,34 +543,32 @@ function zeichneBaukasten(behaelter) {
         </label>
       </div>
       ${istWesen ? `
-      <p class="hinweis-schild">Es gibt keine Arten — nur Menschen, denen etwas widerfahren ist. Vier Zeilen, sonst ändert sich nichts an deinem Bogen.</p>
-      <label class="feld"><span>Gabe — eine Sache, die ein Mensch nicht kann</span>
-        <input type="text" data-feld="gabe" value="${sicher(c.gabe || '')}"
-          placeholder="Wer mich für ein Kind hält, unterschätzt mich — Vorteil, solange er es glaubt"></label>
-      <label class="feld feld-betont"><span>Bann — was dich zwingt oder dir verwehrt ist</span>
-        <input type="text" data-feld="bann" value="${sicher(c.bann || '')}"
-          placeholder="Bei Tage sehe ich nur Umrisse"></label>
-      <label class="feld"><span>Zeichen — woran man dich erkennt, wenn jemand genau hinsieht</span>
-        <input type="text" data-feld="zeichen" value="${sicher(c.zeichen || '')}"
-          placeholder="Ich wachse nicht"></label>
-      <label class="feld"><span>Ventil — wodurch sich deine Stabilität erholt</span>
-        <input type="text" data-feld="ventil" value="${sicher(c.ventil || '')}"
-          placeholder="Blut und mein Anker"></label>
-      <p class="warnschild">Ein Satz pro Zeile, und die Gabe kostet immer etwas. Gaben geben <b>nie</b> einen Zahlenbonus — sie erlauben etwas oder geben Vorteil.</p>
-      <p class="hinweis-schild">Dein <b>Ventil ersetzt die normale Erholung</b>: Schlaf, Ruhe und ein abgeschlossenes Abenteuer bringen dir keine Stabilität mehr. Nur das Ventil, 1W6 einmal pro Spielabend.</p>
+      <p class="hinweis-schild">Vier Zeilen, sonst ändert sich nichts an deinem Bogen. Das <b>?</b> neben jeder Zeile erklärt sie mit Beispielen.</p>
+      ${feldMitHilfe('gabe', 'Gabe (was du kannst und ein Mensch nicht)',
+        textfeld('gabe', c.gabe, 'Gabe', 'Wer mich für ein Kind hält, unterschätzt mich'))}
+      ${feldMitHilfe('bann', 'Bann (was du immer tun musst oder nie tun kannst)',
+        textfeld('bann', c.bann, 'Bann', 'Bei Tage sehe ich nur Umrisse'), { betont: true })}
+      ${feldMitHilfe('zeichen', 'Zeichen (woran man merkt, dass du kein Mensch bist)',
+        textfeld('zeichen', c.zeichen, 'Zeichen', 'Ich werde nicht älter'))}
+      ${feldMitHilfe('ventil', 'Ventil (was du zur Erholung tun musst)',
+        textfeld('ventil', c.ventil, 'Ventil', 'Eine Nacht durch den Wald laufen'))}
+      <p class="warnschild">Ein Satz pro Zeile, und die Gabe kostet immer etwas. Gaben geben <b>nie</b> einen Zahlenbonus. Sie erlauben etwas oder geben Vorteil.</p>
+      <p class="hinweis-schild">Als Wesen hast du <b>keinen Anker</b>: Dein Ventil tritt an seine Stelle. Schlaf, Ruhe und ein abgeschlossenes Abenteuer bringen dir keine Stabilität. Nur das Ventil, 1W6 einmal pro Spielabend.</p>
       ` : `
-      <p class="hinweis-schild">Alles aus? Dann bist du ein Mensch — und darfst überall hin, wo Tageslicht, Einladungen und Behörden sind. In einer Runde voller Wesen ist das mehr wert, als es klingt.</p>`}
+      <p class="hinweis-schild">Alles aus? Dann bist du ein Mensch und darfst überall hin, wo Tageslicht, Einladungen und Behörden sind. In einer Runde voller Wesen ist das mehr wert, als es klingt.</p>`}
     </div>
 
     <div class="karte">
       <div class="karte-kopf">
-        <h2>Schritt 6 — Anker und Riss</h2>
-        <span class="hinweis">Die zwei Zeilen, mit denen der Spielleiter am meisten anfangen kann.</span>
+        <h2>${istWesen ? 'Schritt 6: Riss und Ausrüstung' : 'Schritt 6: Anker und Riss'}</h2>
+        <span class="hinweis">${istWesen
+          ? 'Den Anker hast du als Wesen nicht, dafür steht oben dein Ventil. Der Riss ist die Zeile, mit der die SL am meisten anfangen kann.'
+          : 'Die zwei Zeilen, mit denen die SL am meisten anfangen kann. Das <b>?</b> erklärt sie mit Beispielen.'}</span>
       </div>
-      <label class="feld"><span>Anker — was dir wirklich etwas bedeutet</span>
-        <input type="text" data-feld="anker" value="${sicher(c.anker)}" placeholder="Ihre Schwester, die noch immer zu ihr hält"></label>
-      <label class="feld"><span>Riss — was in deinem Leben nicht in Ordnung ist</span>
-        <input type="text" data-feld="riss" value="${sicher(c.riss)}" placeholder="Der Fall, wegen dem sie gehen musste, ist nicht abgeschlossen"></label>
+      ${istWesen ? '' : feldMitHilfe('anker', 'Anker (was dir Halt gibt)',
+        textfeld('anker', c.anker, 'Anker', 'Ihre Schwester, die noch immer zu ihr hält'))}
+      ${feldMitHilfe('riss', 'Riss (welches Problem in deinem Leben offen ist)',
+        textfeld('riss', c.riss, 'Riss', 'Der Fall, wegen dem sie gehen musste, ist nicht abgeschlossen'))}
       <label class="feld"><span>Ausrüstung — Waffe, Werkzeug, drei besondere Gegenstände</span>
         <textarea data-feld="ausruestung" rows="3">${sicher(c.ausruestung)}</textarea></label>
     </div>
@@ -592,6 +595,7 @@ function zeichneBaukasten(behaelter) {
   bindeSpeichernKopf();
   bindeFelder(behaelter);
   bindeStufen(behaelter);
+  bindeHilfe(behaelter);
 
   /* Der Wesen-Schalter zeichnet neu, weil er die Eigenschaftskarte
      umbaut (Stärke 2 verschwindet, Gabe und Bann treten an ihre
@@ -721,7 +725,7 @@ function zeichneSpielbogen(behaelter) {
       <a href="#bogen-fertigkeiten">Fertigkeiten</a>
       <a href="#bogen-eigenschaften">Eigenschaften</a>
       ${inWerkstatt() ? '' : '<a href="#bogen-notizbuch">Notizbuch</a>'}
-      <a href="#bogen-anker">Anker und Ausrüstung</a>
+      <a href="#bogen-anker">${istWesen ? 'Natur und Ausrüstung' : 'Anker und Ausrüstung'}</a>
       ${inWerkstatt() ? '' : '<a href="#bogen-fortschritt">Fortschritt</a>'}
     </div>
     <div class="karte" id="bogen-zustand">
@@ -828,17 +832,17 @@ function zeichneSpielbogen(behaelter) {
       </div>`}
 
       <div class="karte karte-breit" id="bogen-anker">
-        <div class="karte-kopf"><h2>${istWesen ? 'Natur, Anker, Riss, Ausrüstung' : 'Anker, Riss, Ausrüstung'}</h2></div>
+        <div class="karte-kopf"><h2>${istWesen ? 'Natur, Riss, Ausrüstung' : 'Anker, Riss, Ausrüstung'}</h2></div>
         ${istWesen ? `
-        <label class="feld"><span>Gabe</span><input type="text" data-feld="gabe" value="${sicher(c.gabe || '')}"></label>
-        <label class="feld feld-betont"><span>Bann</span><input type="text" data-feld="bann" value="${sicher(c.bann || '')}"></label>
-        <label class="feld"><span>Zeichen</span><input type="text" data-feld="zeichen" value="${sicher(c.zeichen || '')}"></label>
-        <label class="feld"><span>Ventil</span><input type="text" data-feld="ventil" value="${sicher(c.ventil || '')}"></label>` : ''}
-        <label class="feld"><span>Anker</span><input type="text" data-feld="anker" value="${sicher(c.anker)}"></label>
-        <label class="feld"><span>Riss</span><input type="text" data-feld="riss" value="${sicher(c.riss)}"></label>
+        ${feldMitHilfe('gabe', 'Gabe', textfeld('gabe', c.gabe, 'Gabe'))}
+        ${feldMitHilfe('bann', 'Bann', textfeld('bann', c.bann, 'Bann'), { betont: true })}
+        ${feldMitHilfe('zeichen', 'Zeichen', textfeld('zeichen', c.zeichen, 'Zeichen'))}
+        ${feldMitHilfe('ventil', 'Ventil (was du zur Erholung tun musst)', textfeld('ventil', c.ventil, 'Ventil'))}` : `
+        ${feldMitHilfe('anker', 'Anker (was dir Halt gibt)', textfeld('anker', c.anker, 'Anker'))}`}
+        ${feldMitHilfe('riss', 'Riss (welches Problem offen ist)', textfeld('riss', c.riss, 'Riss'))}
         <label class="feld"><span>Ausrüstung (sechs Dinge am Körper)</span><textarea data-feld="ausruestung" rows="3">${sicher(c.ausruestung)}</textarea></label>
         ${istWesen
-          ? `<p class="warnschild">Schlaf, Ruhe und ein abgeschlossenes Abenteuer geben dir <b>keine</b> Stabilität zurück. Nur dein Ventil: <b>${sicher((c.ventil || '').trim() || 'noch nicht festgelegt')}</b> — 1W6, einmal pro Spielabend.</p>`
+          ? `<p class="warnschild">Schlaf, Ruhe und ein abgeschlossenes Abenteuer geben dir <b>keine</b> Stabilität zurück. Nur dein Ventil: <b>${sicher((c.ventil || '').trim() || 'noch nicht festgelegt')}</b>, 1W6 einmal pro Spielabend.</p>`
           : '<p class="hinweis-schild">Zeit mit dem Anker gibt 1W6 Stabilität zurück, einmal pro Spielabend.</p>'}
       </div>
     </div>

@@ -235,7 +235,7 @@ gleichzeitig eine Beziehungsmaschine: Sie muss sich täglich jemandem anvertraue
 
 **Zeichen:** Sie wächst nicht. Wer sie zweimal im Abstand von Jahren sieht, weiß Bescheid.
 
-**Ventil:** Blut und der Anker. Schlaf bringt nichts.
+**Ventil:** Blut und Zeit mit dem einen Menschen, der Bescheid weiß. Schlaf bringt nichts. (Wesen haben keinen eigenen Anker, das Ventil tritt an seine Stelle.)
 
 **Zur Frage der Spielerin („unsterblich ist sie wohl nicht, aber …“):** Antworte offen, das ist
 genau der richtige Instinkt. Die Zähigkeitsregel ist die Antwort — erschlagen, erschossen,

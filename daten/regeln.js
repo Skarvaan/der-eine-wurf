@@ -169,7 +169,7 @@ export const REGELN = [
       { titel: 'Attribute',     text: 'Alle sechs beginnen bei 2. Verteile 7 Punkte, höchstens 5 pro Attribut. 3 ist ein ganz normaler Mensch.' },
       { titel: 'Fertigkeiten',  text: 'Alle beginnen bei 0. Verteile 10 Punkte, höchstens 3 pro Fertigkeit.' },
       { titel: 'Eigenschaften', text: 'Zwei Stärken und eine Schwäche (Makel). Wer ein Wesen spielt, findet alles dazu im Kapitel „Wesen“. Wer in einer Runde mit Wesen einen Menschen spielt, bekommt eine dritte Stärke.' },
-      { titel: 'Hintergrund',   text: 'Ein Satz, wer du bist und warum du dabei bist. Dazu ein **Anker**: eine Person, ein Ort oder etwas, woran du glaubst und das dir Halt gibt. Und ein **Riss**: etwas in deinem Leben, das nicht in Ordnung ist.' },
+      { titel: 'Hintergrund',   text: 'Ein Satz, wer du bist und warum du dabei bist. Dazu ein **Anker**: eine Person, ein Ort oder etwas, woran du glaubst und das dir Halt gibt. Und ein **Riss**: etwas in deinem Leben, das nicht in Ordnung ist. Wer ein Wesen spielt, hat statt des Ankers ein **Ventil** (siehe Kapitel „Wesen“).' },
       { titel: 'Ausrüstung',    text: 'Eine Waffe, Werkzeug für deinen Beruf und drei besondere Gegenstände. Kleinkram schreibt niemand auf.' }
     ],
     merke: 'Je genauer, desto besser. „War fünf Jahre Hebamme im Armenviertel" sagt viel mehr als „kann heilen". Ideen für Berufe und Beweggründe stehen weiter unten, Ideen für Wesen im Kapitel „Wesen“.'
@@ -303,9 +303,9 @@ export const REGELN = [
     kurz: 'Ein Wesen ist eine Figur mit etwas Übernatürlichem. Dafür stehen vier Zeilen mehr auf dem Bogen. Sonst gelten dieselben Regeln wie für alle.',
     punkte: [
       { icon: 'funke',  titel: 'Gabe',    text: 'Eine Sache, die ein Mensch nicht kann. Ein Satz.' },
-      { icon: 'mauer',  titel: 'Bann',    text: 'Etwas, das dich zwingt oder dir verwehrt ist.' },
+      { icon: 'mauer',  titel: 'Bann',    text: 'Eine feste Regel deiner Natur: etwas, das du immer tun musst oder nie tun kannst. Er bleibt für immer.' },
       { icon: 'auge',   titel: 'Zeichen', text: 'Woran man dich erkennt, wenn jemand genau hinsieht.' },
-      { icon: 'herz',   titel: 'Ventil',  text: 'Das Einzige, wodurch sich deine Stabilität erholt.' }
+      { icon: 'herz',   titel: 'Ventil',  text: 'Was du tun musst, um dich zu erholen. Es ersetzt den Anker: Ein Wesen hat keinen.' }
     ],
     merke: 'Die Gabe ersetzt eine deiner Stärken, und der Bann kommt als zusätzliche Schwäche dazu. Auf dem Papier ist ein Wesen also etwas schwächer als ein Mensch. Der Gewinn liegt in der Geschichte.',
     beispiele: [
@@ -377,7 +377,8 @@ export const REGELN = [
     gruppe: 'Wesen',
     titel: 'Das Ventil',
     schlagworte: 'ventil stabilität hunger durst erholung wesen',
-    kurz: 'Ein Wesen erholt seine Stabilität nur über sein Ventil: 1W6, einmal pro Spielabend. Schlaf, Ruhe und ein beendetes Abenteuer bringen nichts.',
+    kurz: 'Das Ventil ist das, was ein Wesen tun muss, um sich zu erholen. Nur darüber kommt seine Stabilität zurück: 1W6, einmal pro Spielabend. Schlaf, Ruhe und ein beendetes Abenteuer bringen nichts.',
+    merke: 'Das Ventil ersetzt den Anker. Ein Wesen hat keinen eigenen Anker, aber im Ventil darf ein Mensch vorkommen: „Zeit mit dem einen Menschen, der Bescheid weiß.“',
     zustaende: [
       { ton: 'mittel',   titel: 'Erschüttert', text: 'Das Übernatürliche drängt nach oben. Die Macke, die du ausspielst, gehört zu deiner Natur.' },
       { ton: 'schlecht', titel: 'Zusammengebrochen', text: 'Deine Natur übernimmt. Wie das aussieht, entscheidest weiterhin du.' }
@@ -650,7 +651,7 @@ export const REGELN = [
         ['Ein Abenteuer erfolgreich beendet', '1W6']
       ]
     },
-    merke: 'Wesen erholen sich anders: nur über ihr Ventil (siehe Kapitel „Wesen“).'
+    merke: 'Wesen haben keinen Anker und erholen sich anders: nur über ihr Ventil (siehe Kapitel „Wesen“).'
   },
   {
     gruppe: 'Horror und Stabilität',

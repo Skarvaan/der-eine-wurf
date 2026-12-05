@@ -68,8 +68,66 @@ const HILFE = (() => {
   return hilfe;
 })();
 
+/* Die Zeilen aus Hintergrund und Wesen-Modul. Diese Texte stehen
+   bewusst HIER und nicht in regeln.js: Sie erklären das Ausfüllen
+   eines Feldes („was schreibe ich da hin?“), nicht die Regel. Ganz
+   einfach gehalten, mit Beispielen, damit es auch versteht, wer
+   noch nie ein Rollenspiel gespielt hat. Jeder Text sagt außerdem,
+   worin er sich vom verwechselbaren Nachbarn unterscheidet:
+   Anker und Ventil bringen beide Stabilität zurück, Riss und Bann
+   machen beide das Leben schwer. */
+const BEGRIFFE = {
+  anker:
+    'Ein Mensch, ein Ort oder etwas, woran deine Figur glaubt. Es gibt ihr Halt, wenn alles schiefgeht. '
+    + 'Zum Beispiel: die kleine Schwester, die alte Werkstatt, der Glaube an Gerechtigkeit. '
+    + 'Verbringt deine Figur Zeit mit ihrem Anker, bekommt sie einmal pro Spielabend 1W6 Stabilität zurück.',
+  riss:
+    'Ein Problem im Leben deiner Figur, das noch nicht gelöst ist. Eine Geschichte, keine Regel. '
+    + 'Zum Beispiel: Schulden beim falschen Mann, ein Bruder im Gefängnis, ein Fehler, der sie bis heute verfolgt. '
+    + 'Die SL kann den Riss ins Spiel bringen. Macht er dir das Leben schwer, bekommst du einen Schicksalspunkt.',
+  gabe:
+    'Die eine Sache, die deine Figur kann und ein Mensch nicht. Ein Satz. '
+    + 'Zum Beispiel: im Dunkeln sehen wie bei Tag, mit Krähen sprechen, Gefühle anderer spüren. '
+    + 'Jeder Einsatz kostet etwas, und sie gibt nie einfach einen Zahlenbonus.',
+  bann:
+    'Eine feste Regel deiner Natur: etwas, das dein Wesen immer tun muss oder nie tun kann. '
+    + 'Zum Beispiel: kann nicht lügen, muss jede stehende Uhr aufziehen, kann Salzlinien nicht überschreiten. '
+    + 'Anders als der Riss ist der Bann kein Problem aus deinem Leben, sondern ein Teil von dir, und er verschwindet nie. '
+    + 'Bringt er dir Nachteil, bekommst du einen Schicksalspunkt.',
+  zeichen:
+    'Woran man merkt, dass deine Figur kein Mensch ist, wenn man genau hinsieht. '
+    + 'Zum Beispiel: Wenn es still ist, hört man sie ticken. Ihre Pupillen sind schmal wie bei einer Katze. Sie wird nicht älter.',
+  ventil:
+    'Was dein Wesen tun muss, um sich zu erholen. Schlaf und Ruhe helfen ihm nicht, nur das Ventil bringt Stabilität zurück: 1W6, einmal pro Spielabend. '
+    + 'Ein Wesen hat deshalb keinen Anker, das Ventil tritt an seine Stelle. Es darf trotzdem ein Mensch darin vorkommen. '
+    + 'Zum Beispiel: eine Nacht durch den Wald laufen, stundenlang an Maschinen basteln, Zeit mit dem einen Menschen, der Bescheid weiß.'
+};
+Object.assign(HILFE, BEGRIFFE);
+
 export function hilfeZu(schluessel) {
   return HILFE[schluessel] || '';
+}
+
+/**
+ * Ein Eingabefeld mit „?“ neben der Beschriftung, für Anker, Riss
+ * und die Wesen-Zeilen. Der Aufrufer reicht das fertige
+ * Eingabe-HTML herein (input oder textarea, mit data-feld), damit
+ * Baukasten und Spielbogen ihr eigenes Binden behalten.
+ * Kein <label> um alles: Ein Knopf in einem Label führt in Safari
+ * dazu, dass ein Tipp aufs „?“ auch das Feld fokussiert und die
+ * Tastatur aufklappt. Die Beschriftung hängt deshalb über
+ * aria-label am Feld selbst.
+ */
+export function feldMitHilfe(schluessel, titel, eingabeHtml, { betont = false } = {}) {
+  const text = hilfeZu(schluessel);
+  return `
+    <div class="feld feld-mit-hilfe${betont ? ' feld-betont' : ''}">
+      <div class="feld-titel"><span>${maskiert(titel)}</span>
+        ${text ? `<button type="button" class="hilfe-knopf" data-hilfe aria-expanded="false"
+          aria-label="Was ist das?" title="Was ist das?">?</button>` : ''}</div>
+      ${text ? `<p class="wert-hilfe" hidden>${maskiert(text)}</p>` : ''}
+      ${eingabeHtml}
+    </div>`;
 }
 
 function maskiert(text) {
@@ -104,7 +162,7 @@ export function wertZeile(schluessel, name, rechts, { gedimmt = false } = {}) {
 export function bindeHilfe(behaelter) {
   behaelter.querySelectorAll('[data-hilfe]').forEach(knopf => {
     knopf.addEventListener('click', () => {
-      const text = knopf.parentElement.querySelector('.wert-hilfe');
+      const text = knopf.closest('.wert-zeile, .feld-mit-hilfe')?.querySelector('.wert-hilfe');
       if (!text) return;
       text.hidden = !text.hidden;
       knopf.setAttribute('aria-expanded', String(!text.hidden));

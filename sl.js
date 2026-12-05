@@ -209,7 +209,7 @@ function slTextfelderHtml(c) {
       ${makel.map((x, i) => feld('makel' + i, 'Makel ' + (i + 1), x, true)).join('')}
       ${c.wesen ? feld('gabe', 'Gabe', c.gabe) + feld('bann', 'Bann', c.bann, true)
         + feld('zeichen', 'Zeichen', c.zeichen) + feld('ventil', 'Ventil', c.ventil) : ''}
-      ${feld('anker', 'Anker', c.anker)}
+      ${c.wesen ? '' : feld('anker', 'Anker', c.anker)}
       ${feld('riss', 'Riss', c.riss)}
       <label class="feld"><span>Ausrüstung</span>
         <textarea data-sl-feld="ausruestung" rows="3">${sicher(c.ausruestung || '')}</textarea></label>
@@ -267,12 +267,12 @@ function charakterKarteHtml(c) {
 
       ${c.wesen ? `
       <p class="warnschild" style="margin-top:10px">
-        <b>Ventil:</b> ${sicher((c.ventil || '').trim() || 'nicht festgelegt')}. Normale Erholung greift bei dieser Figur nicht.
+        <b>Ventil:</b> ${sicher((c.ventil || '').trim() || 'nicht festgelegt')}. Ersetzt den Anker, normale Erholung greift bei dieser Figur nicht.
       </p>` : ''}
 
-      ${c.anker || c.riss ? `
+      ${(c.anker && !c.wesen) || c.riss ? `
       <p class="hinweis-schild" style="margin-top:10px">
-        ${c.anker ? `<b>Anker:</b> ${sicher(c.anker)}<br>` : ''}
+        ${c.anker && !c.wesen ? `<b>Anker:</b> ${sicher(c.anker)}<br>` : ''}
         ${c.riss  ? `<b>Riss:</b> ${sicher(c.riss)}` : ''}
       </p>` : ''}
 

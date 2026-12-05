@@ -149,13 +149,13 @@ function blatt(c, extra = {}) {
       <div class="db-kasten">
         <h2>Natur</h2>
         ${zeile('Gabe', c.gabe)}${zeile('Bann', c.bann)}${zeile('Zeichen', c.zeichen)}${zeile('Ventil', c.ventil)}
-        <p class="db-hinweis">Schlaf, Ruhe und ein abgeschlossenes Abenteuer geben keine Stabilität zurück. Nur das Ventil: 1W6, einmal pro Spielabend.</p>
+        <p class="db-hinweis">Ventil statt Anker: Schlaf, Ruhe und ein abgeschlossenes Abenteuer geben keine Stabilität zurück. Nur das Ventil: 1W6, einmal pro Spielabend.</p>
       </div>` : ''}
 
       <div class="db-kasten">
-        <h2>Anker, Riss, Ausrüstung</h2>
-        ${zeile('Anker', c.anker)}${zeile('Riss', c.riss)}${zeile('Ausrüstung', c.ausruestung)}
-        ${!(c.anker || c.riss || c.ausruestung || '').trim() ? '<p class="db-leer">Noch nichts eingetragen.</p>' : ''}
+        <h2>${istWesen ? 'Riss, Ausrüstung' : 'Anker, Riss, Ausrüstung'}</h2>
+        ${istWesen ? '' : zeile('Anker', c.anker)}${zeile('Riss', c.riss)}${zeile('Ausrüstung', c.ausruestung)}
+        ${!((istWesen ? '' : c.anker) || c.riss || c.ausruestung || '').trim() ? '<p class="db-leer">Noch nichts eingetragen.</p>' : ''}
         ${istWesen ? '' : '<p class="db-hinweis">Zeit mit dem Anker gibt 1W6 Stabilität zurück, einmal pro Spielabend.</p>'}
       </div>
 

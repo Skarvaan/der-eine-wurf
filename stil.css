@@ -1660,3 +1660,14 @@ button.wert-kachel:active { background: rgba(201,143,42,0.18); border-top-color:
 /* Offen ist die Vorschau weg; der Titel füllt die Zeile, damit der
    Pfeil rechts bleibt statt neben den Titel zu rutschen. */
 .klapp-regel[open] > summary b { flex: 1 1 auto; }
+
+/* Eingabefeld mit „?“ (feldMitHilfe in daten/werte.js): Die
+   Beschriftung sieht aus wie bei .feld, nur mit dem Hilfeknopf
+   daneben; die Erklärung klappt zwischen Beschriftung und Feld auf. */
+.feld-titel {
+  display: flex; align-items: center; gap: 6px; min-height: 28px; margin-bottom: 4px;
+  font-size: 13px; color: var(--text-leise);
+}
+.feld-titel > span { min-width: 0; }
+.feld-titel .hilfe-knopf { margin: -8px -8px -8px -4px; }
+.feld-mit-hilfe .wert-hilfe { margin: 0 0 8px; }
