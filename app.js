@@ -21,7 +21,8 @@ import { REGELN } from './daten/regeln.js';
 import { regelUebersichtHtml, karteHtml } from './daten/regeln-render.js';
 import { hausregelnAlsRegeln, hausregelKnopfZeichnen, hausregelFormularZeigen, hausregelLoeschen } from './hausregeln.js';
 import { starteCharakter, beendeCharakter, starteWerkstatt, neuerWerkstattCharakter } from './charakter.js';
-import { starteGeteilt, beendeGeteilt } from './geteilt.js';
+import { starteGeteilt, beendeGeteilt, geteiltZeigen } from './geteilt.js';
+import { verweisQuelleSetzen, rueckverweiseHtml } from './daten/verweise.js';
 import { starteSL, beendeSL } from './sl.js';
 import { starteSpieltisch, beendeSpieltisch } from './spieltisch.js';
 
@@ -746,6 +747,8 @@ function ansageZeigen(ansage) {
    gerade gelesene Kapitel unter den Fingern zu. */
 const offeneKapitel = new Set();
 
+let letzteRegelQuelle = '';
+
 function regelnZeichnen(filter = '') {
   // Einträge mit "nurSL" verraten Spielleitungswissen (wie man
   // improvisiert, wie Hinweise gelegt werden, …) — für Spieler
@@ -759,6 +762,24 @@ function regelnZeichnen(filter = '') {
 
   const liste = $('regel-liste');
   liste.innerHTML = hausregelSammlungHtml(haus, optionen) + regelUebersichtHtml(sichtbar, filter, optionen);
+
+  // Regeln als Verweisziele anmelden (für „Verweis einfügen“), die
+  // Hausregeln zusätzlich mit Text (sie können selbst verweisen).
+  // Nur bei echter Änderung, denn regelnZeichnen läuft auch bei
+  // jedem Tastendruck in der Suche.
+  const quelle = JSON.stringify([sitzung.istSL, haus.map(h => [h.titel, h.kurz])]);
+  if (quelle !== letzteRegelQuelle) {
+    letzteRegelQuelle = quelle;
+    verweisQuelleSetzen('regeln', REGELN.filter(r => !r.nurSL || sitzung.istSL).map(r => ({ art: 'regel', titel: r.titel })));
+    verweisQuelleSetzen('hausregeln', haus.map(h => ({ art: 'regel', titel: h.titel, text: h.kurz })));
+  }
+
+  // „Erwähnt in“ unter jede Regel, auf die etwas verweist
+  // (Weltbuch, Orte, Journal, andere Hausregeln …)
+  liste.querySelectorAll('article.regel-karte[data-regel-titel]').forEach(karte => {
+    const html = rueckverweiseHtml('regel', karte.dataset.regelTitel);
+    if (html) karte.insertAdjacentHTML('beforeend', html);
+  });
 
   liste.querySelectorAll('.klapp-kapitel').forEach(d => {
     if (offeneKapitel.has(d.dataset.kapitel)) d.open = true;
@@ -824,8 +845,44 @@ const REGEL_SCHNELLWAHL = [
   ['Steigern', 'Besser werden']
 ];
 
+/** Springt zu einer Regel: Kapitel und Regel aufklappen, hin-
+    scrollen, kurz aufleuchten. Gibt es den Titel nicht (mehr),
+    steht er im Suchfeld. */
+function regelZeigen(titel) {
+  zoneWaehlen('zone-regeln');
+  $('regel-suche').value = '';
+  regelnZeichnen('');
+  const ziel = $$('#regel-liste details.klapp-regel').find(d =>
+    d.dataset.regelTitel.trim().toLowerCase() === String(titel).trim().toLowerCase());
+  if (!ziel) {
+    $('regel-suche').value = titel;
+    regelnZeichnen(titel);
+    return;
+  }
+  const kapitel = ziel.closest('.klapp-kapitel');
+  if (kapitel) { kapitel.open = true; offeneKapitel.add(kapitel.dataset.kapitel); }
+  ziel.open = true;
+  ziel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  ziel.classList.remove('aufleuchten'); void ziel.offsetWidth; ziel.classList.add('aufleuchten');
+}
+
 function regelnAufbauen() {
   regelnZeichnen();
+
+  // Ein Tipp auf einen Verweis-Knopf irgendwo (daten/verweise.js)
+  document.addEventListener('verweis-oeffnen', (ev) => {
+    const { art, ziel } = ev.detail;
+    if (art === 'regel') { regelZeigen(ziel); return; }
+    if (!sitzung.gruppe) { status('Verweise auf Einträge gibt es nur in einer Runde.'); return; }
+    zoneWaehlen('zone-geteilt');
+    if (!geteiltZeigen(art, ziel)) status(`„${ziel}“ nicht gefunden, die Suche zeigt Ähnliches.`);
+  });
+
+  // Neue Einträge in „Gemeinsam“ können neue Rückverweise an
+  // Regeln bedeuten
+  document.addEventListener('verweise-geaendert', (ev) => {
+    if (ev.detail?.name === 'geteilt') regelnZeichnen($('regel-suche')?.value || '');
+  });
 
   // Alle Kapitel auf- oder zuklappen (z. B. um am PC zu blättern)
   $('regel-alle-auf').addEventListener('click', () => {

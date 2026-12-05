@@ -24,6 +24,7 @@ import { Gruppen } from './speicher.js';
 import { sicher, status, sitzung } from './app.js';
 import { REGELN } from './daten/regeln.js';
 import { regelGruppen } from './daten/regeln-render.js';
+import { verlinkbar } from './daten/verweise.js';
 
 /* Kapitel zur Auswahl: alle, die Spielende sehen (das Kapitel
    „Spielleitung“ ist für sie ausgeblendet, eine Hausregel dort
@@ -56,8 +57,8 @@ export function hausregelFormularHtml(vorlage = null) {
         </select></label>
       <label class="feld"><span>Überschrift</span>
         <input type="text" class="hr-titel" value="${sicher(vorlage?.titel || '')}" placeholder="z. B. Doppelter Schaden bei der 20"></label>
-      <label class="feld"><span>Die Regel</span>
-        <textarea class="hr-text" rows="3" placeholder="Bei einer natürlichen 20 im Kampf wird der Schaden verdoppelt statt maximiert.">${sicher(vorlage?.text || '')}</textarea></label>
+      <div class="feld"><span>Die Regel</span>
+        ${verlinkbar(`<textarea class="hr-text" rows="3" aria-label="Die Regel" placeholder="Bei einer natürlichen 20 im Kampf wird der Schaden verdoppelt statt maximiert.">${sicher(vorlage?.text || '')}</textarea>`)}</div>
       <p class="leise" style="font-size:13px;margin:-4px 0 10px">Tipp: **so** wird fett.</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <button type="button" class="knopf knopf-haupt hr-speichern">${vorlage ? 'Änderung speichern' : 'Hausregel aufschreiben'}</button>

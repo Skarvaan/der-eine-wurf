@@ -46,6 +46,7 @@
   --genre-fantasy:   #8cc276;
   --genre-horror:    #a98ee0;
   --hausregel:       #7bc4a8;   /* Etikett „Hausregel“: grünlich, hebt sich von Messing und Genres ab */
+  --weltbuch:        #9db8e8;   /* Weltbuch-Etikett und Verweis-Knöpfe: kühles Blau, wie Tinte */
 
   /* Ruhigere, leicht angehobene Flächen für die modernen Karten
      im Regelwerk (keine Nieten, nur weiche Kanten). */
@@ -1671,3 +1672,73 @@ button.wert-kachel:active { background: rgba(201,143,42,0.18); border-top-color:
 .feld-titel > span { min-width: 0; }
 .feld-titel .hilfe-knopf { margin: -8px -8px -8px -4px; }
 .feld-mit-hilfe .wert-hilfe { margin: 0 0 8px; }
+
+/* ============================================================
+   VERWEISE (daten/verweise.js) und WELTBUCH (geteilt.js)
+   ============================================================ */
+
+/* Ein Verweis im Fließtext: kleiner Knopf mit Art und Titel. Groß
+   genug zum Tippen (min. 32 px hoch, mit Abstand drumherum), aber
+   so flach, dass er im Satz stehen kann. */
+.verweis {
+  display: inline-flex; align-items: center; gap: 6px; max-width: 100%;
+  min-height: 32px; margin: 2px 2px; padding: 3px 10px 3px 4px; vertical-align: middle;
+  border: 1px solid var(--weltbuch); border-radius: 16px;
+  background: rgba(157,184,232,0.10); color: var(--weltbuch);
+  font: inherit; font-size: 14px; font-weight: 600; line-height: 1.25; text-align: left;
+  cursor: pointer;
+}
+.verweis:active { background: var(--weltbuch); color: #0f1420; }
+.verweis-art {
+  flex: 0 0 auto; padding: 2px 7px; border-radius: 10px;
+  background: rgba(157,184,232,0.22); color: var(--text);
+  font-size: 10px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase;
+}
+.verweis-regel { border-color: var(--messing); color: var(--messing-hell); background: rgba(201,143,42,0.10); }
+.verweis-regel .verweis-art { background: rgba(201,143,42,0.25); }
+.verweis-regel:active { background: var(--messing); color: #17130c; }
+
+/* „Erwähnt in“ unter Regeln und Einträgen */
+.rueckverweise {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px;
+  margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--linie);
+}
+.rueckverweise-titel { margin-right: 4px; font-size: 12px; color: var(--text-leise); text-transform: uppercase; letter-spacing: 0.05em; }
+
+/* Textfeld mit „Verweis einfügen“ darunter */
+.verlinkbar textarea, .verlinkbar input { display: block; }
+.verlinken-knopf { margin-top: 6px; min-height: 38px; display: inline-flex; align-items: center; gap: 6px; color: var(--weltbuch); border-color: var(--weltbuch); }
+.feld > .verlinkbar { margin-top: 0; }
+
+/* Auswahlfenster */
+.verweis-dialog {
+  width: calc(100% - 32px); max-width: 520px; max-height: calc(100vh - 32px);
+  padding: 0; border: none; background: transparent; color: var(--text); overflow: auto;
+}
+.verweis-dialog::backdrop { background: rgba(0,0,0,0.65); }
+.verweis-dialog .anmelde-karte { max-width: none; }
+.verweis-dialog h2 { margin: 0 0 4px; font-size: 22px; }
+.verweis-filter { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.verweis-liste { display: grid; gap: 6px; max-height: 50vh; overflow: auto; }
+.verweis-wahl {
+  display: flex; align-items: center; gap: 8px; min-height: var(--tipp); padding: 6px 10px;
+  border: 1px solid var(--linie); border-radius: 8px; background: var(--bg); color: var(--text);
+  font: inherit; font-size: 15px; text-align: left; cursor: pointer;
+}
+.verweis-wahl:active { border-color: var(--weltbuch); }
+
+/* Weltbuch */
+.marke.welt { border-color: var(--weltbuch); color: var(--weltbuch); }
+.eintrag-bereich { font-size: 13px; margin: -2px 0 6px; }
+.weltbuch-bereich .klapp-inhalt .eintrag { margin-bottom: 8px; }
+.weltbuch-bereich .kapitel-icon { color: var(--weltbuch); background: linear-gradient(145deg, rgba(157,184,232,0.22), rgba(157,184,232,0.05)); box-shadow: inset 0 0 0 1px rgba(157,184,232,0.3); }
+.weltbuch-bereich .klapp-kapitel-text small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Sprungziel eines Verweises kurz aufleuchten lassen */
+.aufleuchten { animation: aufleuchten 1.8s ease-out; }
+@keyframes aufleuchten {
+  0%, 30% { box-shadow: 0 0 0 3px var(--weltbuch); }
+  100%    { box-shadow: 0 0 0 0 rgba(157,184,232,0); }
+}
+@media (prefers-reduced-motion: reduce) { .aufleuchten { animation: none; outline: 2px solid var(--weltbuch); } }
+#zone-geteilt .eintrag, #zone-regeln .klapp-regel { scroll-margin-top: calc(130px + env(safe-area-inset-top)); }

@@ -37,6 +37,7 @@ import { SLNotizen, Charaktere, Geteilt, Gruppen } from './speicher.js';
 import { $, sicher, status, sitzung, merkeAbo, zufall, wuerfel, nutzerTippt, wuerfelnAktiv, zeitpunkt } from './app.js';
 import { REGELN } from './daten/regeln.js';
 import { karteHtml } from './daten/regeln-render.js';
+import { textMitVerweisen, verlinkbar } from './daten/verweise.js';
 import { TABELLEN, KOMBIS } from './daten/tabellen.js';
 
 /* ------------------------------------------------------------
@@ -280,7 +281,7 @@ function nscKarteHtml(n) {
         <span class="nsc-lp-zahl ${klasse(lp, lpMax)}">${lp}<small>/ ${lpMax} LP</small></span>
         <button type="button" class="stufe" data-nsc-lp="1" aria-label="1 heilen">+1</button>
       </div>` : '<p class="leise nsc-vermerk">Fällt beim ersten Treffer.</p>'}` : ''}
-      ${n.notiz ? `<p class="nsc-notiz">${sicher(n.notiz)}</p>` : ''}
+      ${n.notiz ? `<p class="nsc-notiz">${textMitVerweisen(n.notiz)}</p>` : ''}
       ${letzteWuerfe[n.id] ? `<p class="wurf-ergebnis">${sicher(letzteWuerfe[n.id])}</p>` : ''}
       <div class="eintrag-fuss">
         ${s && !n.aus && wuerfelnAktiv() ? `<button type="button" class="knopf-klein" data-nsc-angriff>Angriff würfeln</button>` : ''}
@@ -308,8 +309,8 @@ function festhaltenHtml() {
         </select>
         <input type="text" id="fest-titel" placeholder="Überschrift, z. B. Gasthaus Zum Kessel">
       </div>
-      <label class="feld" style="margin-top:8px"><span>Text</span>
-        <textarea id="fest-text" rows="3" placeholder="Der Wirt Jorge hat zugegeben, dass er die Gräfin am Abend gesehen hat."></textarea></label>
+      <div class="feld" style="margin-top:8px"><span>Text</span>
+        ${verlinkbar('<textarea id="fest-text" rows="3" aria-label="Text" placeholder="Der Wirt Jorge hat zugegeben, dass er die Gräfin am Abend gesehen hat."></textarea>')}</div>
       <label class="haken"><input type="checkbox" id="fest-oben">
         <span>Zusätzlich oben bei allen einblenden (für Wichtiges)</span></label>
       <button type="button" class="knopf knopf-haupt" id="btn-festhalten">Eintragen</button>

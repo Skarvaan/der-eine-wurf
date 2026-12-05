@@ -8,6 +8,14 @@
      indiz     gefundene Hinweise — nur der Spielleiter legt an
      ort       Orte und Karten — nur der Spielleiter
      nsc       bekannte Personen — nur der Spielleiter
+     welt      das Weltbuch: alles über die Welt, gegliedert nach
+               Bereichen (bereich). Nur die SL schreibt. Anders als
+               die übrigen Reiter nicht nach Datum, sondern wie ein
+               Buch nach Bereichen sortiert, zum Nachschlagen.
+
+   Texte dürfen Verweise enthalten ([[Regel: Gegner]], siehe
+   daten/verweise.js). Unter jedem Eintrag steht, wer auf ihn
+   verweist („Erwähnt in“).
 
    Diese Beschränkung ist nicht nur Oberfläche: Die
    Sicherheitsregeln in firestore.rules lassen Spieler
@@ -19,9 +27,12 @@
 
 import { Geteilt } from './speicher.js';
 import { $, $$, sicher, sitzung, merkeAbo, zeitpunkt, status, nutzerTippt, hatOffeneAenderungen } from './app.js';
+import { textMitVerweisen, verlinkbar, verweisQuelleSetzen, rueckverweiseHtml } from './daten/verweise.js';
+import { symbol } from './daten/regeln-render.js';
 
 const TYP_BEZEICHNUNG = {
   journal: 'Journal',
+  welt:    'Weltbuch',
   indiz:   'Indiz',
   ort:     'Ort',
   nsc:     'Person'
@@ -30,10 +41,32 @@ const TYP_BEZEICHNUNG = {
 const TYP_HINWEIS = {
   alles:   'Alles, was in der Runde festgehalten wurde, neueste zuerst. Gewürfelt wird am Tisch, hier sammelt sich, was dabei passiert ist.',
   journal: 'Was ist passiert? Jeder darf schreiben — auch aus Sicht des eigenen Charakters.',
+  welt:    'Alles über eure Welt zum Nachschlagen: Orte, Wesen, Magie, Geschichte. Schreibt die Spielleitung. Knöpfe im Text springen direkt zur passenden Regel oder zum Eintrag.',
   indiz:   'Was ihr gefunden habt. Legt der Spielleiter an, sobald es entdeckt wurde.',
   ort:     'Orte, Karten, Beschreibungen. Für Karten einen Bildlink einfügen.',
   nsc:     'Menschen, denen ihr begegnet seid — und was ihr über sie wisst.'
 };
+
+/* Bereiche des Weltbuchs, in dieser Reihenfolge. Grob genug, dass
+   jede Runde (Steampunk, Fantasy, Horror …) etwas damit anfangen
+   kann; was nirgends passt, landet in „Sonstiges“. */
+export const WELT_BEREICHE = [
+  ['Überblick',                   'welt'],
+  ['Länder und Orte',             'karte'],
+  ['Wesen und Völker',            'funke'],
+  ['Magie und Übernatürliches',   'kerze'],
+  ['Geschichte und Legenden',     'buch'],
+  ['Gruppen und Mächte',          'gruppe'],
+  ['Alltag, Technik und Handel',  'zahnrad'],
+  ['Sonstiges',                   'feder']
+];
+const BEREICH_NAMEN = WELT_BEREICHE.map(b => b[0]);
+const bereichVon = (e) => BEREICH_NAMEN.includes(e.bereich) ? e.bereich : 'Sonstiges';
+
+/* Aufgeklappte Bereiche überleben das Neuzeichnen */
+const offeneBereiche = new Set(['Überblick']);
+
+const gleich = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
 
 let gid = null;
 let alle = [];
@@ -78,6 +111,12 @@ document.addEventListener('focusout', () => {
 
 document.addEventListener('gespeichert', () => zeichnenSicher());
 
+// Rückverweise aus Hausregeln: neu zeichnen, wenn sich die ändern.
+// Die eigenen Einträge zeichnen sich über das Abo ohnehin neu.
+document.addEventListener('verweise-geaendert', (ev) => {
+  if (gid && ev.detail?.name !== 'geteilt') zeichnenSicher();
+});
+
 export function beendeGeteilt() {
   if (aboBeenden) { aboBeenden(); aboBeenden = null; }
   alle = [];
@@ -98,6 +137,9 @@ export function starteGeteilt(gruppenId) {
   aboBeenden = Geteilt.abonnieren(gid, (eintraege) => {
     // Neueste zuerst
     alle = eintraege.sort((a, b) => (b.angelegt?.seconds || 0) - (a.angelegt?.seconds || 0));
+    // Für Verweise: Ziele für das Auswahlfenster und Texte für die
+    // Rückverweise („Erwähnt in“) an Regeln und anderen Einträgen.
+    verweisQuelleSetzen('geteilt', alle.map(e => ({ art: e.typ, titel: e.titel, text: e.text })));
     neuZaehlerSetzen();
     zeichnenSicher();
   });
@@ -135,8 +177,12 @@ function zeichnen() {
         ${neue ? `<button type="button" class="knopf-klein" id="btn-gelesen">${neue} neu · alles gelesen</button>` : ''}
       </div>
       ${eintraege.length
-        ? tageGruppiert(eintraege)
-        : `<p class="leise">${s ? 'Nichts gefunden.' : 'Noch nichts hier. Was am Tisch passiert, lässt sich oben festhalten.'}</p>`}
+        ? (aktiverTyp === 'welt' ? weltbuchHtml(eintraege, !!s) : tageGruppiert(eintraege))
+        : `<p class="leise">${s ? 'Nichts gefunden.'
+            : aktiverTyp === 'welt'
+              ? (sitzung.istSL ? 'Das Weltbuch ist noch leer. Oben „Für alle festhalten“ aufklappen und den ersten Eintrag schreiben, zum Beispiel einen Überblick über eure Welt.'
+                               : 'Die Spielleitung hat noch nichts ins Weltbuch geschrieben.')
+              : 'Noch nichts hier. Was am Tisch passiert, lässt sich oben festhalten.'}</p>`}
     </div>
   `;
 
@@ -146,6 +192,10 @@ function zeichnen() {
 
   if (darfAnlegen) bindeFormular();
   bindeEintraege(behaelter);
+
+  behaelter.querySelectorAll('.weltbuch-bereich').forEach(d => d.addEventListener('toggle', () => {
+    if (d.open) offeneBereiche.add(d.dataset.bereich); else offeneBereiche.delete(d.dataset.bereich);
+  }));
 
   // Bei jeder Eingabe neu zeichnen und den Fokus samt Schreibmarke
   // zurück ins Suchfeld setzen, sonst tippt man ins Leere.
@@ -161,6 +211,51 @@ function zeichnen() {
     neuZaehlerSetzen();
     zeichnen();
   });
+}
+
+/** Das Weltbuch: Bereiche zum Aufklappen, darin die Einträge in
+    der Reihenfolge, in der sie geschrieben wurden (wie Kapitel
+    eines Buchs). Beim Suchen ist alles aufgeklappt. */
+function weltbuchHtml(eintraege, suchend) {
+  return WELT_BEREICHE.map(([bereich, icon]) => {
+    const liste = eintraege.filter(e => bereichVon(e) === bereich)
+      .sort((a, b) => (a.angelegt?.seconds || 0) - (b.angelegt?.seconds || 0));
+    if (!liste.length) return '';
+    return `
+      <details class="klapp-kapitel weltbuch-bereich" data-bereich="${sicher(bereich)}" ${suchend || offeneBereiche.has(bereich) ? 'open' : ''}>
+        <summary>
+          <span class="kapitel-icon">${symbol(icon)}</span>
+          <span class="klapp-kapitel-text"><b>${sicher(bereich)}</b>
+            <small>${sicher(liste.map(e => e.titel || 'Ohne Titel').join(' · '))}</small></span>
+          <span class="klapp-zahl">${liste.length}</span>
+        </summary>
+        <div class="klapp-inhalt">${liste.map(eintrag).join('')}</div>
+      </details>`;
+  }).join('');
+}
+
+/** Springt zu einem Eintrag (Ziel eines Verweises). Gibt false
+    zurück, wenn es keinen mit diesem Titel gibt; dann steht der
+    Titel im Suchfeld, so findet man Umbenanntes meist trotzdem. */
+export function geteiltZeigen(art, ziel) {
+  if (!TYP_BEZEICHNUNG[art]) return false;
+  aktiverTyp = art;
+  suche = '';
+  $$('#geteilt-tabs .untertab').forEach(t => t.classList.toggle('aktiv', t.dataset.typ === art));
+  const e = alle.find(x => x.typ === art && gleich(x.titel, ziel));
+  if (!e) {
+    suche = ziel;
+    zeichnen();
+    return false;
+  }
+  if (art === 'welt') offeneBereiche.add(bereichVon(e));
+  zeichnen();
+  const el = document.querySelector(`#geteilt-bereich .eintrag[data-id="${e.id}"]`);
+  if (el) {
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    el.classList.remove('aufleuchten'); void el.offsetWidth; el.classList.add('aufleuchten');
+  }
+  return true;
 }
 
 /** Einträge nach Tag zusammenfassen: Am Spieltisch denkt man in
@@ -204,15 +299,20 @@ function formular(leer = false) {
         <select id="neu-art">
           ${Object.entries(TYP_BEZEICHNUNG).map(([k, b]) => `<option value="${k}">${b}</option>`).join('')}
         </select></label>` : ''}
+      ${sitzung.istSL && (artWahl || aktiverTyp === 'welt') ? `
+      <label class="feld" id="neu-bereich-feld" ${aktiverTyp === 'welt' ? '' : 'hidden'}><span>Bereich im Weltbuch</span>
+        <select id="neu-bereich">
+          ${BEREICH_NAMEN.map(b => `<option>${sicher(b)}</option>`).join('')}
+        </select></label>` : ''}
       <label class="feld">
         <span>Überschrift</span>
         <input type="text" id="neu-titel" placeholder="${aktiverTyp === 'journal' ? 'z. B. Die Nacht in der Werkstatt' : 'Kurzer Name'}">
       </label>
-      <label class="feld">
+      <div class="feld">
         <span>Text</span>
-        <textarea id="neu-text" rows="4"></textarea>
-      </label>
-      ${aktiverTyp === 'ort' || artWahl ? `
+        ${verlinkbar('<textarea id="neu-text" rows="4" aria-label="Text"></textarea>')}
+      </div>
+      ${aktiverTyp === 'ort' || aktiverTyp === 'welt' || artWahl ? `
       <label class="feld">
         <span>Bildlink (optional), für Karten und Skizzen</span>
         <input type="url" id="neu-bild" placeholder="https://…">
@@ -229,10 +329,12 @@ function eintrag(e) {
       <div class="eintrag-kopf">
         <h4>${sicher(e.titel || 'Ohne Titel')}</h4>
         ${istNeu(e) ? '<span class="marke neu">neu</span>' : ''}
-        <span class="marke ${e.typ}">${TYP_BEZEICHNUNG[e.typ]}</span>
+        <span class="marke ${e.typ}">${TYP_BEZEICHNUNG[e.typ] || e.typ}</span>
       </div>
+      ${e.typ === 'welt' && aktiverTyp !== 'welt' ? `<p class="leise eintrag-bereich">Weltbuch · ${sicher(bereichVon(e))}</p>` : ''}
       ${e.bild ? `<img src="${sicher(e.bild)}" alt="" style="max-width:100%;border-radius:8px;margin-bottom:8px">` : ''}
-      <p>${sicher(e.text || '')}</p>
+      <p>${textMitVerweisen(e.text || '')}</p>
+      ${rueckverweiseHtml(e.typ, e.titel)}
       <div class="eintrag-fuss">
         <span class="leise" style="font-size:13px">${sicher(e.autorName || '')} · ${zeitpunkt(e.angelegt)}</span>
         ${darfAendern ? `
@@ -247,6 +349,11 @@ function eintrag(e) {
    ============================================================ */
 
 function bindeFormular() {
+  // Den Bereich nur zeigen, wenn als Art „Weltbuch“ gewählt ist
+  $('neu-art')?.addEventListener('change', (ev) => {
+    const feld = $('neu-bereich-feld');
+    if (feld) feld.hidden = ev.target.value !== 'welt';
+  });
   $('btn-neu').addEventListener('click', async () => {
     const titel = $('neu-titel').value.trim();
     const text  = $('neu-text').value.trim();
@@ -256,9 +363,12 @@ function bindeFormular() {
 
     if (!titel && !text) return;
 
+    const daten = { typ, titel, text, bild };
+    if (typ === 'welt') daten.bereich = $('neu-bereich')?.value || 'Sonstiges';
+
     $('btn-neu').disabled = true;
     try {
-      await Geteilt.anlegen(gid, { typ, titel, text, bild });
+      await Geteilt.anlegen(gid, daten);
       $('neu-titel').value = '';
       $('neu-text').value = '';
       if ($('neu-bild')) $('neu-bild').value = '';
@@ -302,9 +412,12 @@ function bearbeitenOeffnen(e) {
   kasten.innerHTML = `
     <label class="feld"><span>Überschrift</span>
       <input type="text" class="bearb-titel" value="${sicher(e.titel || '')}"></label>
-    <label class="feld"><span>Text</span>
-      <textarea class="bearb-text" rows="5">${sicher(e.text || '')}</textarea></label>
-    ${e.typ === 'ort' ? `<label class="feld"><span>Bildlink</span>
+    ${e.typ === 'welt' ? `<label class="feld"><span>Bereich im Weltbuch</span>
+      <select class="bearb-bereich">${BEREICH_NAMEN.map(b =>
+        `<option ${bereichVon(e) === b ? 'selected' : ''}>${sicher(b)}</option>`).join('')}</select></label>` : ''}
+    <div class="feld"><span>Text</span>
+      ${verlinkbar(`<textarea class="bearb-text" rows="6" aria-label="Text">${sicher(e.text || '')}</textarea>`)}</div>
+    ${e.typ === 'ort' || e.typ === 'welt' ? `<label class="feld"><span>Bildlink</span>
       <input type="url" class="bearb-bild" value="${sicher(e.bild || '')}"></label>` : ''}
     <div style="display:flex;gap:8px">
       <button type="button" class="knopf knopf-haupt bearb-speichern">Speichern</button>
@@ -318,6 +431,8 @@ function bearbeitenOeffnen(e) {
     };
     const bildFeld = kasten.querySelector('.bearb-bild');
     if (bildFeld) daten.bild = bildFeld.value.trim();
+    const bereichFeld = kasten.querySelector('.bearb-bereich');
+    if (bereichFeld) daten.bereich = bereichFeld.value;
 
     await Geteilt.aendern(gid, e.id, daten);
     status('geändert');

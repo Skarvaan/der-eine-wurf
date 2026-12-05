@@ -45,6 +45,8 @@ regelwerk.js          Bootstrapt die öffentliche Seite regelwerk.html
 daten/regeln.js       Die Regeltexte (Datenquelle)
 daten/regeln-render.js  Baut daraus HTML — von app.js UND regelwerk.js
                       benutzt, absichtlich ohne Firebase-Abhängigkeit
+daten/verweise.js     Verweis-Knöpfe [[Regel: Gegner]], „Erwähnt in“,
+                      Auswahlfenster „Verweis einfügen“ (ohne Firebase)
 daten/werte.js        ATTRIBUTE, FERTIGKEITEN und die „?“-Schnellhilfe
                       (Texte aus regeln.js) — für charakter.js UND sl.js
 ```
@@ -216,6 +218,25 @@ im gewählten Kapitel hinter den festen Regeln und gesammelt oben.
 Kapitel zur Auswahl: alle für Spieler sichtbaren plus „Sonstiges“.
 Das Formular lebt in `#hausregel-sl`; der Spieltisch springt per
 Ereignis `hausregel-neu` dorthin.
+
+## Weltbuch und Verweise
+
+**Weltbuch** = Reiter in „Gemeinsam“, Einträge in `geteilt` mit
+`typ: 'welt'` und `bereich` (Liste `WELT_BEREICHE` in geteilt.js:
+Überblick, Länder und Orte, Wesen und Völker, Magie …). Nur die SL
+schreibt (bestehende Regel für `geteilt`), alle lesen. Angezeigt nach
+Bereichen zum Aufklappen, nicht nach Datum. Die privaten Notizen
+heißen in der SL-Zone „Welt (privat)“; „Ins Weltbuch“ legt dort eine
+gekürzte Kopie an.
+
+**Verweise** stehen als `[[Art: Titel]]` im Text (Arten: Regel, Welt,
+Ort, Person, Indiz, Journal) und werden über `textMitVerweisen()` bzw.
+im Regel-Renderer zu Knöpfen. Ziel wird über den Titel gesucht. Ein
+Klick löst `verweis-oeffnen` aus; app.js springt (Regel: `regelZeigen`,
+sonst `geteiltZeigen` in geteilt.js). Module melden Ziele und Texte mit
+`verweisQuelleSetzen(name, …)` an (geteilt, regeln, hausregeln),
+daraus entstehen „Erwähnt in“ und die Auswahl im Fenster. Neue
+Textfelder bekommen den Knopf über `verlinkbar(feldHtml)`.
 
 ## SL ändert Charaktere (Spielleitung → Charaktere)
 

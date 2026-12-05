@@ -24,6 +24,7 @@ import { $, $$, sicher, status, sitzung, merkeAbo, zufall, nutzerTippt,
 import { TABELLEN, KOMBIS } from './daten/tabellen.js';
 import { druckeCharaktere } from './druckbogen.js';
 import { ATTRIBUTE, FERTIGKEITEN, wertZeile, bindeHilfe } from './daten/werte.js';
+import { textMitVerweisen, verlinkbar } from './daten/verweise.js';
 
 const WELT_ARTEN = {
   ort:        'Ort',
@@ -657,14 +658,14 @@ function zeichneWelt(behaelter) {
   behaelter.innerHTML = `
     <div class="karte">
       <div class="karte-kopf"><h2>Neuer Welteintrag</h2>
-        <span class="hinweis">Was du hier notierst, sieht nur du. Mit „An alle freigeben“ schiebst du eine Kopie in den gemeinsamen Bereich — dein Original mit den Geheimnissen bleibt hier.</span></div>
+        <span class="hinweis">Was du hier notierst, sieht nur du. „Ins Weltbuch“ oder „An alle freigeben“ legt eine Kopie in „Gemeinsam“ an, die du vorher kürzen kannst. Dein Original mit den Geheimnissen bleibt hier.</span></div>
       <div class="zeile-eingabe">
         <select id="welt-art">
           ${Object.entries(WELT_ARTEN).map(([k, b]) => `<option value="${k}">${b}</option>`).join('')}
         </select>
         <input type="text" id="welt-titel" placeholder="Name">
       </div>
-      <label class="feld"><span>Text</span><textarea id="welt-text" rows="3"></textarea></label>
+      <div class="feld"><span>Text</span>${verlinkbar('<textarea id="welt-text" rows="3" aria-label="Text"></textarea>')}</div>
       <button type="button" class="knopf knopf-haupt" id="btn-welt-neu">Anlegen</button>
     </div>
 
@@ -674,9 +675,10 @@ function zeichneWelt(behaelter) {
           <h4>${sicher(e.titel || 'Ohne Titel')}</h4>
           <span class="marke ${e.art === 'geheimnis' ? 'sl' : 'nsc'}">${WELT_ARTEN[e.art] || 'Notiz'}</span>
         </div>
-        <p>${sicher(e.text || '')}</p>
+        <p>${textMitVerweisen(e.text || '')}</p>
         <div class="eintrag-fuss">
           <button type="button" class="knopf-klein" data-welt-aendern="${e.id}">Ändern</button>
+          <button type="button" class="knopf-klein" data-weltbuch="${e.id}">Ins Weltbuch</button>
           <button type="button" class="knopf-klein" data-freigeben="${e.id}">An alle freigeben</button>
           <button type="button" class="knopf-klein knopf-gefahr" data-welt-weg="${e.id}">Löschen</button>
           ${e.freigegeben ? '<span class="marke journal">bereits freigegeben</span>' : ''}
@@ -717,13 +719,33 @@ function zeichneWelt(behaelter) {
     status('freigegeben');
   }));
 
+  // Ins Weltbuch: wie Freigeben eine gekürzte KOPIE, aber in den
+  // Reiter „Weltbuch“, mit einem Bereich passend zur Art.
+  // Achtung: data-weltbuch landet als dataset.weltbuch
+  const BEREICH_ZU_ART = {
+    ort: 'Länder und Orte', fraktion: 'Gruppen und Mächte',
+    geheimnis: 'Geschichte und Legenden', person: 'Sonstiges', notiz: 'Überblick'
+  };
+  behaelter.querySelectorAll('[data-weltbuch]').forEach(k => k.addEventListener('click', async () => {
+    const e = notizen.find(x => x.id === k.dataset.weltbuch);
+    if (!e) return;
+    const text = prompt('Was soll im Weltbuch stehen? (Text bearbeiten, Geheimes vorher löschen)', e.text || '');
+    if (text === null) return;
+    await Geteilt.anlegen(gid, {
+      typ: 'welt', bereich: BEREICH_ZU_ART[e.art] || 'Sonstiges',
+      titel: e.titel, text, bild: ''
+    });
+    await SLNotizen.aendern(gid, e.id, { freigegeben: true });
+    status('steht jetzt im Weltbuch (Gemeinsam → Weltbuch), Bereich dort änderbar');
+  }));
+
   behaelter.querySelectorAll('[data-welt-aendern]').forEach(k => k.addEventListener('click', () => {
     const e = notizen.find(x => x.id === k.dataset.weltAendern);
     if (!e) return;
     const kasten = behaelter.querySelector(`.eintrag[data-id="${e.id}"]`);
     kasten.innerHTML = `
       <label class="feld"><span>Titel</span><input type="text" class="b-titel" value="${sicher(e.titel || '')}"></label>
-      <label class="feld"><span>Text</span><textarea class="b-text" rows="5">${sicher(e.text || '')}</textarea></label>
+      <div class="feld"><span>Text</span>${verlinkbar(`<textarea class="b-text" rows="5" aria-label="Text">${sicher(e.text || '')}</textarea>`)}</div>
       <div style="display:flex;gap:8px">
         <button type="button" class="knopf knopf-haupt b-ok">Speichern</button>
         <button type="button" class="knopf b-ab">Abbrechen</button>

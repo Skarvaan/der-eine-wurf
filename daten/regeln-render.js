@@ -22,6 +22,7 @@
    ============================================================ */
 
 import { GRUPPEN_INFO } from './regeln.js';
+import { verweiseErsetzen } from './verweise.js';
 
 function sicher(text) {
   return String(text ?? '')
@@ -33,7 +34,9 @@ function sicher(text) {
    NACH sicher(), deshalb kann über die Regeltexte kein fremdes
    HTML in die Seite gelangen. */
 function text(roh) {
-  return sicher(roh).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+  // Verweise ([[Regel: Gegner]]) werden zu Knöpfen. In den festen
+  // Regeltexten kommen keine vor, wohl aber in Hausregeln.
+  return verweiseErsetzen(sicher(roh).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>'));
 }
 
 /* ------------------------------------------------------------
@@ -258,7 +261,7 @@ function beispieleHtml(beispiele) {
  */
 export function karteHtml(r, { ohneTitel = false, hausregelKnoepfe = false } = {}) {
   return `
-    <article class="regel-karte${r.hausregel ? ' hausregel' : ''}">
+    <article class="regel-karte${r.hausregel ? ' hausregel' : ''}" data-regel-titel="${sicher(r.titel)}">
       ${ohneTitel ? '' : `<h3 class="regel-titel">${sicher(r.titel)}${r.hausregel ? ' <span class="hausregel-marke">Hausregel</span>' : ''}</h3>`}
       ${r.kurz      ? `<p class="regel-kurz">${text(r.kurz)}</p>` : ''}
       ${r.formel    ? `<div class="formel">${sicher(r.formel)}</div>` : ''}
@@ -330,7 +333,7 @@ export function regelUebersichtHtml(sichtbar, suche = '', optionen = {}) {
         </summary>
         <div class="klapp-inhalt">
           ${eintraege.map(r => `
-            <details class="klapp-regel${r.hausregel ? ' hausregel' : ''}">
+            <details class="klapp-regel${r.hausregel ? ' hausregel' : ''}" data-regel-titel="${sicher(r.titel)}">
               <summary>
                 <b>${sicher(r.titel)}${r.hausregel ? ' <span class="hausregel-marke">Hausregel</span>' : ''}</b>
                 <small>${sicher(vorschau(r))}</small>
