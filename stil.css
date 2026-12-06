@@ -1791,3 +1791,16 @@ button.wert-kachel:active { background: rgba(201,143,42,0.18); border-top-color:
 .vorschau-wahl b { font-size: 16px; }
 .vorschau-wahl span { font-size: 13px; color: var(--text-leise); }
 .vorschau-wahl:active, .vorschau-wahl:hover { border-color: var(--vorschau); }
+
+/* --- Tabellen-Set wählen (sl.js, Reiter Tabellen) --- */
+.set-wahl { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+.set-knopf {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 4px;
+  min-height: 64px; padding: 12px 14px; text-align: left;
+  border: 1px solid var(--linie); border-radius: 10px; background: var(--bg); color: var(--text);
+  font: inherit; cursor: pointer;
+}
+.set-knopf b { font-size: 16px; }
+.set-knopf span { font-size: 13px; color: var(--text-leise); line-height: 1.4; }
+.set-knopf.aktiv { border-color: var(--messing); background: rgba(201,143,42,0.10); }
+.set-knopf.aktiv b { color: var(--messing-hell); }

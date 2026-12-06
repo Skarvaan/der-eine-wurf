@@ -21,7 +21,7 @@
 import { SLNotizen, Geteilt, Charaktere, Gruppen, Einladungen, Notizbuch } from './speicher.js';
 import { $, $$, sicher, status, sitzung, merkeAbo, zufall, nutzerTippt,
          merkeAenderung, hatOffeneAenderungen, alleSpeichern } from './app.js';
-import { TABELLEN, KOMBIS } from './daten/tabellen.js';
+import { SETS, setSchluessel, setsFuer, eintraegeVon } from './daten/sets.js';
 import { druckeCharaktere } from './druckbogen.js';
 import { ATTRIBUTE, FERTIGKEITEN, wertZeile, bindeHilfe } from './daten/werte.js';
 import { textMitVerweisen, verlinkbar } from './daten/verweise.js';
@@ -766,17 +766,32 @@ function zeichneWelt(behaelter) {
 
 let letztesErgebnis = [];
 
-function eintraegeVon(pfad) {
-  const [g, l] = pfad.split('.');
-  return TABELLEN[g]?.listen[l]?.eintraege || [];
-}
+/* eintraegeVon kommt aus daten/sets.js: Es sucht in ALLEN Sets,
+   die Pfade haben je Set ein eigenes Präfix. */
 
 function zeichneTabellen(behaelter) {
+  const aktiv = setSchluessel(sitzung.gruppe);
+  const sets = setsFuer(sitzung.gruppe);
+
   behaelter.innerHTML = `
+    <div class="karte">
+      <div class="karte-kopf"><h2>Tabellen-Set</h2>
+        <span class="hinweis">Bestimmt, was die Kombiwürfe hier und „Schnell erfinden“ am Spieltisch liefern, passend zu eurer Welt. Gilt für die ganze Runde. Das Grundset bleibt darunter immer erreichbar.</span></div>
+      <div class="set-wahl">
+        ${Object.entries(SETS).map(([k, set]) => `
+          <button type="button" class="set-knopf ${k === aktiv ? 'aktiv' : ''}" data-set="${k}" aria-pressed="${k === aktiv}">
+            <b>${sicher(set.name)}${k === aktiv ? ' · gewählt' : ''}</b><span>${sicher(set.beschreibung)}</span></button>`).join('')}
+      </div>
+    </div>
+
     <div class="karte">
       <div class="karte-kopf"><h2>Kombiwürfe</h2>
         <span class="hinweis">Ein Tipp, mehrere Tabellen gleichzeitig.</span></div>
-      <div class="knopf-gitter" id="kombi-knoepfe"></div>
+      ${sets.map(set => `
+        ${sets.length > 1 ? `<h3 class="chronik-tag">${sicher(set.name)}</h3>` : ''}
+        <div class="knopf-gitter">
+          ${set.kombis.map((k, i) => `<button type="button" data-kombi="${set.schluessel}:${i}">${sicher(k.titel)}</button>`).join('')}
+        </div>`).join('')}
     </div>
 
     <div class="karte karte-ergebnis" id="tab-ergebnis" hidden>
@@ -788,21 +803,24 @@ function zeichneTabellen(behaelter) {
     <div class="karte">
       <div class="karte-kopf"><h2>Einzeltabellen</h2></div>
       <label class="feld"><span>Suchen</span>
-        <input type="search" id="tab-suche" placeholder="z. B. unheimlich, Bauteil, Wunsch"></label>
+        <input type="search" id="tab-suche" placeholder="z. B. Gerücht, Beruf, Strandgut, Bauteil"></label>
       <div id="tab-liste"></div>
     </div>`;
 
+  // Set wählen: gilt für die ganze Runde (Gruppendokument)
+  behaelter.querySelectorAll('[data-set]').forEach(k => k.addEventListener('click', async () => {
+    if (k.dataset.set === aktiv) return;
+    await Gruppen.tabellenSetSetzen(gid, k.dataset.set);
+    status(`Tabellen-Set: ${SETS[k.dataset.set].name}`);
+  }));
+
   // Kombiwürfe
-  const gitter = $('kombi-knoepfe');
-  KOMBIS.forEach(kombi => {
-    const knopf = document.createElement('button');
-    knopf.type = 'button';
-    knopf.textContent = kombi.titel;
-    knopf.addEventListener('click', () => {
-      ergebnisZeigen(kombi.listen.map(l => ({ label: l.label, wert: zufall(eintraegeVon(l.pfad)) })));
-    });
-    gitter.appendChild(knopf);
-  });
+  behaelter.querySelectorAll('[data-kombi]').forEach(knopf => knopf.addEventListener('click', () => {
+    const [setKey, i] = knopf.dataset.kombi.split(':');
+    const kombi = SETS[setKey]?.kombis[parseInt(i, 10)];
+    if (!kombi) return;
+    ergebnisZeigen(kombi.listen.map(l => ({ label: l.label, wert: zufall(eintraegeVon(l.pfad)) || '' })));
+  }));
 
   einzelnZeichnen();
   $('tab-suche').addEventListener('input', e => einzelnZeichnen(e.target.value));
@@ -824,7 +842,8 @@ function einzelnZeichnen(filter = '') {
   const suche = filter.trim().toLowerCase();
   behaelter.innerHTML = '';
 
-  Object.entries(TABELLEN).forEach(([gs, gruppe]) => {
+  // Erst das gewählte Set, dann das Grundset (siehe setsFuer)
+  setsFuer(sitzung.gruppe).forEach(set => Object.entries(set.tabellen).forEach(([gs, gruppe]) => {
     const treffer = Object.entries(gruppe.listen).filter(([, l]) =>
       !suche || l.titel.toLowerCase().includes(suche) || gruppe.titel.toLowerCase().includes(suche));
     if (!treffer.length) return;
@@ -850,7 +869,7 @@ function einzelnZeichnen(filter = '') {
     });
 
     behaelter.appendChild(block);
-  });
+  }));
 }
 
 function ergebnisZeigen(zeilen) {

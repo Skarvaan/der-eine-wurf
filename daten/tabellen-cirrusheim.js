@@ -1,0 +1,478 @@
+/* ============================================================
+   TABELLEN-SET „CIRRUSHEIM“ — die Wolkenstadt
+   ============================================================
+
+   Ein eigenes Set für die Kampagne in Cirrusheim: eine Stadt über
+   den Wolken, fünf Ebenen (Stand = Höhe), Dampf, Zahnräder,
+   Gilden und Wesen, die nicht offen leben dürfen. Gewählt wird es
+   in Spielleitung → Tabellen (siehe daten/sets.js).
+
+   ACHTUNG, ÖFFENTLICH: Diese Datei liegt im Repo und ist über die
+   Webseite für jeden abrufbar. Deshalb steht hier NUR, was in der
+   Stadt allgemein bekannt ist: Ebenen, Orte, Gilden, Alltag, Ton.
+   Keine Wahrheiten über laufende Fälle, keine Geheimnisse von
+   Fraktionen, nichts über den großen Bogen der Kampagne. Solche
+   Dinge gehören in den geschützten SL-Bereich der App.
+
+   Gleiches Format wie daten/tabellen.js. Die Gruppenschlüssel
+   beginnen mit "ch", damit sie sich nicht mit dem Grundset
+   beißen: Beide Sets können gleichzeitig angezeigt werden.
+
+   Stil: Namen deutsch-handwerklich in Gewerk und Geflecht,
+   adlig-kühl in der Krone, wolkig bei Orten. Chaotisch und
+   lustig, mit düsteren Ecken. Keine Vampire als Beispiel.
+   ============================================================ */
+
+export const TABELLEN_CIRRUSHEIM = {
+
+  /* ==========================================================
+     MENSCHEN NACH EBENE
+     ========================================================== */
+  chLeute: {
+    titel: 'Cirrusheim: Leute',
+    listen: {
+
+      vornameKrone: {
+        titel: 'Vorname (Krone)',
+        eintraege: ['Aurelia', 'Valerian', 'Leontine', 'Cassian', 'Ottilie', 'Severin', 'Isolde',
+          'Maximilian', 'Adelheid', 'Konstantin', 'Viktoria', 'Florentin', 'Henrike', 'Ludovica',
+          'Benedikt', 'Seraphine', 'Hieronymus', 'Celestine']
+      },
+      nachnameKrone: {
+        titel: 'Familienname (Krone)',
+        eintraege: ['von Hochwald', 'von Silberwind', 'von Lichtenhöhe', 'von Sonnfeld', 'von Wolkenstein',
+          'von Äthersee', 'von Klarblick', 'von Hohenstrahl', 'von Morgenglanz', 'von Firnhall',
+          'von Azurmark', 'von Sternau', 'von Weißenthal', 'von Föhn']
+      },
+      vornameGalerie: {
+        titel: 'Vorname (Galerien)',
+        eintraege: ['Ferdinand', 'Philippa', 'Gustav', 'Clementine', 'Rudolf', 'Amalie', 'Theodor',
+          'Eugenie', 'Leopold', 'Hermine', 'Emil', 'Charlotte', 'August', 'Luise', 'Felix', 'Margarethe']
+      },
+      nachnameGalerie: {
+        titel: 'Familienname (Galerien)',
+        eintraege: ['Goldammer', 'Federkiel', 'Lackner', 'Wechsler', 'Siegelmann', 'Brenner', 'Feinhals',
+          'Marktgraf', 'Tintner', 'Pfennigsdorf', 'Glanzer', 'Kronberger', 'Seidel', 'Zinsmeister']
+      },
+      vornameGewerk: {
+        titel: 'Vorname (Gewerk)',
+        eintraege: ['Hannes', 'Grete', 'Jost', 'Minna', 'Kuno', 'Lene', 'Fiete', 'Trude', 'Ole', 'Berta',
+          'Hinnerk', 'Wilma', 'Rieke', 'Bodo', 'Frieda', 'Jupp', 'Tilda', 'Matz']
+      },
+      nachnameGewerk: {
+        titel: 'Familienname (Gewerk)',
+        eintraege: ['Kesselring', 'Rußbach', 'Nieter', 'Hammerling', 'Kolbe', 'Schmauch', 'Spindler',
+          'Rohrbach', 'Kohlhase', 'Bolzmann', 'Feilenhauer', 'Lötke', 'Schornstein', 'Walzer', 'Ambos', 'Zwinge']
+      },
+      rufnameGeflecht: {
+        titel: 'Rufname (Geflecht)',
+        eintraege: ['Lotte', 'Jan', 'Fritz', 'Katrin', 'Ede', 'Mops', 'Line', 'Paule', 'Rike', 'Hein',
+          'Zilla', 'Tönnes', 'Wanda', 'Kalle', 'Nele', 'Ulf']
+      },
+      beinameGeflecht: {
+        titel: 'Beiname (Geflecht)',
+        eintraege: ['genannt Knoten', 'die Fliege', 'vom dritten Netz', 'Nebelkatz', 'Zwirn', 'mit dem Haken',
+          'Graupe', 'Klammer', 'Lunte', 'Taumaus', 'Spleiß', 'aus dem Wind', 'Bruch', 'Einohr', 'Rußpfote', 'Barfuß']
+      },
+
+      berufKrone: {
+        titel: 'Beruf (Krone)',
+        eintraege: ['Ratsschreiber', 'Gartenmeisterin der Glashäuser', 'Sternkundler am Observatorium',
+          'Gastgeberin eines Salons', 'Erbe ohne jede Aufgabe', 'Haushofmeister', 'Leibwächterin einer Ratsfamilie',
+          'Porträtmaler', 'Halter eines Lieblings', 'Lehrerin für gutes Benehmen', 'Weinkellermeister', 'Ratsbotin']
+      },
+      berufGalerie: {
+        titel: 'Beruf (Galerien)',
+        eintraege: ['Schreiberin beim Höhenboten', 'Kassierer einer Gilde', 'Opernsängerin', 'Fotograf des Amts für Vermessung',
+          'Hafenmeisterin', 'Händler für Luftschiff-Fracht', 'Studentin an der Akademie', 'Fremdenführer für Touristen',
+          'Maßschneiderin', 'Notar', 'Papierprüfer am Kran', 'Uhrmacherin', 'Juwelier', 'Auktionator']
+      },
+      berufGewerk: {
+        titel: 'Beruf (Gewerk)',
+        eintraege: ['Hebewerkerin', 'Kesselflicker', 'Schichtglockenläuter', 'Vorarbeiterin in der Fabrik',
+          'Erfinder in der Hinterhofwerkstatt', 'Garköchin', 'Paternosterwärter', 'Rußkehrer', 'Lehrjunge',
+          'Markthändlerin', 'Laternenanzünder', 'Schweißerin', 'Kranführer', 'Gebläsewärterin']
+      },
+      berufGeflecht: {
+        titel: 'Beruf (Geflecht)',
+        eintraege: ['Seilflickerin', 'Kletterbote', 'Pfandleiher', 'Schmugglerin', 'Netzfischer, fängt Strandgut aus dem Wolkenmeer',
+          'gestrandeter Luftschiffer', 'Heilerin ohne Schein', 'Anführerin einer Kinderbande', 'Wärter der Hängenden Kapelle',
+          'Gerüstbauer', 'Taubenzüchterin, verschickt Nachrichten', 'Lumpensammler']
+      },
+
+      aussehen: {
+        titel: 'Aussehen',
+        eintraege: ['Höhenmeter-Abzeichen am Revers, frisch poliert', 'Ruß im Kragen, den keine Wäsche mehr herausbekommt',
+          'Fliegerbrille in die Stirn geschoben', 'Handschuhe, obwohl es warm ist', 'Seilschwielen an beiden Händen',
+          'hustet beim Lachen: Gewerkluft', 'Puder und viel zu viel Parfüm, gegen den Rauch von unten',
+          'Schichtmarke an einer Kette um den Hals', 'Lederschürze mit Brandlöchern', 'Kleidung eine Nummer zu fein für die eigene Ebene',
+          'eine Taumarke am Gürtel', 'riecht nach Kohle und Kernseife', 'Monokel mit eingebautem Höhenmesser',
+          'Haare feucht vom Nebel', 'Zylinder mit kleinem Propeller obendrauf', 'eine Brandnarbe in Form einer Schraube',
+          'barfuß, die Zehen greifen wie Finger', 'sehr saubere Schuhe, und das sagt alles']
+      },
+      tick: {
+        titel: 'Tick am Tisch',
+        eintraege: ['klopft vor jedem wichtigen Satz zweimal auf Holz', 'nennt alle nach ihrer Ebene: „Na, Gewerk?“',
+          'zählt Treppenstufen halblaut mit', 'schaut beim Reden immer wieder über die Kante nach unten',
+          'rechnet alles in Paternoster-Fahrten um', 'zieht bei jeder Glocke die Taschenuhr',
+          'spricht mit Maschinen wie mit Haustieren', 'putzt ständig das eigene Abzeichen',
+          'hustet und entschuldigt sich jedes Mal sehr förmlich', 'flucht in Gildensprache',
+          'erzählt ungefragt, wie hoch er wohnt', 'reibt sich die Hände an der Schürze ab',
+          'sieht allen auf die Schuhe, denn Ruß verrät die Ebene', 'macht vor dem Wolkenmeer ein Schutzzeichen',
+          'summt die Schichtglocke nach', 'kaut auf einem Kupferdraht']
+      },
+      wunsch: {
+        titel: 'Was sie oder er will',
+        eintraege: ['einmal eine Wohnung eine Ebene höher', 'einen Passierschein für alle Ebenen', 'die Schwester aus dem Geflecht holen',
+          'in den Höhenboten kommen, egal wie', 'die Schulden beim Pfandleiher loswerden', 'einen Liebling als Zeichen von Stand',
+          'die Gildenprüfung bestehen', 'mit einem Luftschiff die Stadt verlassen, nur einmal', 'Rache an einem Blauen Rock',
+          'die eigene Erfindung vor der Akademie zeigen', 'dass niemand das eigene Händchen bemerkt', 'den verschwundenen Bruder finden',
+          'Zutritt zum richtigen Salon', 'genug Kohle für den Winter', 'endlich einmal Sonne sehen', 'ein Lied, das jeder in der Stadt pfeift']
+      },
+      geheimnis: {
+        titel: 'Was sie oder er verschweigt',
+        eintraege: ['hat ein Händchen und tarnt es als Glück', 'wohnt eine Ebene tiefer, als behauptet', 'besitzt eine Seite aus einer verbotenen Schrift',
+          'versteckt ein Wesen in der eigenen Familie', 'reist mit falschen Papieren über die Kräne', 'schuldet den Tauen einen Gefallen',
+          'meldet den Blauen Röcken, was die Nachbarn tun', 'hat die Gildenprüfung gekauft', 'stammt aus dem Geflecht und hat es nie erzählt',
+          'verkauft Strandgut aus dem Wolkenmeer unter der Hand', 'hält einen Liebling ohne Duldungsschein', 'ist bei einem Kapitän hoch verschuldet',
+          'geht heimlich zur Gemeinde des Ersten Wurfs', 'hat einen Unfall im Hebewerk verursacht und nie gemeldet', 'fürchtet, selbst im Register zu stehen']
+      },
+      fraktion: {
+        titel: 'Verbunden mit',
+        eintraege: ['der Gilde der Hebewerker', 'dem Amt für Vermessung', 'den Blauen Röcken', 'den Tauen', 'der Gemeinde des Ersten Wurfs',
+          'den Freien Kapitänen', 'der Wacht des Klaren Himmels', 'dem Stillen Bund, ohne es zu zeigen', 'dem Hohen Rat, über drei Ecken',
+          'dem Höhenboten', 'der Galerienkammer der Gilden', 'niemandem, und stolz darauf']
+      }
+    }
+  },
+
+  /* ==========================================================
+     ORTE NACH EBENE
+     ========================================================== */
+  chOrte: {
+    titel: 'Cirrusheim: Orte',
+    listen: {
+      ortKrone: {
+        titel: 'Ort (Krone)',
+        eintraege: ['Glashaus mit Zitronenbäumen', 'Salon mit Blick über die Wolken', 'Observatorium, die Kuppel halb offen',
+          'Vorzimmer im Ratsturm', 'Privatgarten mit einer Voliere voller Lieblinge', 'Tanzsaal am Morgen nach dem Ball',
+          'Bibliothek einer Ratsfamilie', 'Terrasse an der Kante mit Fernrohr', 'Musikzimmer mit selbstspielendem Flügel',
+          'Ankleidezimmer, größer als eine Gewerkwohnung', 'Gewächshaus für Wolkenblumen', 'Ahnengalerie mit Porträts von Leuten, die niemand mag']
+      },
+      ortGalerie: {
+        titel: 'Ort (Galerien)',
+        eintraege: ['Redaktion des Höhenboten, alle schreiben gleichzeitig', 'Schalterhalle im Amt für Vermessung', 'Loge in der Oper',
+          'Wartehalle am Luftschiffhafen', 'Gildenhaus mit Wappen über der Tür', 'Hörsaal der Akademie', 'Auktionshaus während einer Versteigerung',
+          'Fotoatelier mit Magnesiumblitz', 'Café mit Blick auf die Kräne', 'Lagerhaus für Luftfracht', 'Kontor eines Händlers',
+          'Paternosterstation mit Papierkontrolle']
+      },
+      ortGewerk: {
+        titel: 'Ort (Gewerk)',
+        eintraege: ['Maschinenhalle eines Hebewerks', 'Fabrikhalle beim Schichtwechsel', 'Markt zwischen Dampfrohren', 'Garküche unter einer Treppe',
+          'Hinterhofwerkstatt voller halbfertiger Erfindungen', 'Lotplatz an der Kante', 'Gebläsestation, laut wie ein Sturm',
+          'Kesselhaus', 'Wirtshaus der Schichtarbeiter', 'Lehrlingsschlafsaal', 'Ersatzteillager mit Nummern an jedem Regal',
+          'Glockenturm der Schichtglocke']
+      },
+      ortGeflecht: {
+        titel: 'Ort (Geflecht)',
+        eintraege: ['Tauwerkviertel, Hängematten über dem Nichts', 'Pfandleihe in einem umgedrehten Gondelkorb', 'Hängende Kapelle',
+          'Kletterweg zwischen zwei Ebenen', 'Netzmarkt für Strandgut', 'Schlafnetz einer Kinderbande', 'Werkstatt in einem Wasserturm',
+          'Gerüst unter der Kante', 'Taubenschlag', 'Kneipe in einem alten Luftschiffrumpf', 'Wäscheleinen-Gasse', 'Versteck hinter einem Wasserfall aus Kondenswasser']
+      },
+      geruchOben: {
+        titel: 'Riecht nach (oben)',
+        eintraege: ['frisch geschnittenem Gras, auf über tausend Metern', 'Bienenwachs und Politur', 'Parfüm, das Rauch überdecken soll',
+          'Zitronen aus dem Glashaus', 'Tinte und Siegellack', 'Kaffee aus Übersee', 'kalter, sauberer Luft', 'Blumen, die nicht hierher gehören']
+      },
+      geruchUnten: {
+        titel: 'Riecht nach (unten)',
+        eintraege: ['Kohle und heißem Öl', 'nassem Hanf', 'Garküche und Ruß', 'Dampf, der nach Metall schmeckt', 'Taubenmist',
+          'Schweiß und Seife', 'Teer von den Seilen', 'Nebel, kalt und mineralisch', 'verbranntem Zucker vom Markt', 'Ozon nach einem Funkenregen']
+      },
+      geraeuschOben: {
+        titel: 'Klingt nach (oben)',
+        eintraege: ['einem Liebling, der leise singt', 'Stille, so tief, dass sie unangenehm ist', 'Kammermusik aus einem Nebenzimmer',
+          'dem Klirren von Sektgläsern', 'Wind in den Glashäusern', 'einer Uhr, die zu laut tickt', 'Schritten auf Marmor', 'Gerede über Leute von unten']
+      },
+      geraeuschUnten: {
+        titel: 'Klingt nach (unten)',
+        eintraege: ['der Schichtglocke', 'Zahnrädern, die nie aufhören', 'Husten von allen Seiten', 'Kränen, die Lasten ziehen',
+          'knarrenden Seilen', 'einem Paternoster, der ruckelt', 'Händlern, die über die Gebühr schimpfen', 'Wind, der durch Netze pfeift',
+          'Tauben', 'einem Gebläse, das plötzlich aussetzt']
+      },
+      benutzbar: {
+        titel: 'Etwas Benutzbares',
+        eintraege: ['ein Notventil mit rotem Rad', 'ein Lastkran, dessen Haken noch hängt', 'ein Bündel Kletterseil', 'eine Kiste Signalraketen',
+          'ein Sprachrohr in ein anderes Stockwerk', 'ein Gebläse, das man umlenken kann', 'eine Leiter, die nicht bis ganz oben reicht',
+          'ein Kohleneimer', 'ein Netz, das unter der Kante hängt', 'ein Paternoster-Notschalter', 'ein Kronleuchter an einer Kette',
+          'eine Fotokamera mit Blitzpulver', 'eine Stange mit Haken, für Strandgut gedacht', 'ein Liebling, der gern hilft, wenn man ihn lobt']
+      },
+      versteckt: {
+        titel: 'Etwas Verstecktes (mit SG)',
+        eintraege: ['eine Klappe im Boden zu einem Kriechgang (Wahrnehmung + Ermittlung 15)', 'ein zweites Kassenbuch hinter einer Wandverkleidung (Verstand + Ermittlung 15)',
+          'eine Taumarke unter einem Teppich (Wahrnehmung + Ermittlung 10)', 'Kratzspuren an einem Fenster, das über der Kante liegt (Wahrnehmung + Ermittlung 15)',
+          'ein Brief, eingenäht in ein Kissen (Geschick + Fingerfertigkeit 15)', 'ein Duldungsschein auf einen fremden Namen (Verstand + Wissen 15)',
+          'eine geweckte Maschine, die sich tot stellt (Wahrnehmung + Technik 20)', 'Ruß an den Schuhen von jemandem, der nie unten war (Wahrnehmung + Ermittlung 15)',
+          'ein Seil, das von außen am Haus hängt (Wahrnehmung + Überleben 10)', 'eine Seite aus einer verbotenen Schrift, als Lesezeichen benutzt (Verstand + Mysterien 20)',
+          'ein Guckloch in der Wand (Wahrnehmung + Heimlichkeit 15)', 'Papiere für einen Kran, frisch gefälscht (Verstand + Ermittlung 20)']
+      }
+    }
+  },
+
+  /* ==========================================================
+     STADT, GERÜCHTE, KOMPLIKATIONEN
+     ========================================================== */
+  chStadt: {
+    titel: 'Cirrusheim: Stadtleben',
+    listen: {
+      geruecht: {
+        titel: 'Gerücht',
+        eintraege: ['Im Paternoster von Alto fährt nachts eine Kabine mehr als am Tag.', 'Eine Ratsfamilie hält einen Liebling, der Gedichte diktiert.',
+          'Am Lotplatz fischt einer Dinge aus dem Wolkenmeer, die noch warm sind.', 'Der Höhenbote zahlt gut für Fotos von Wesen.',
+          'Die Taue bauen sich einen eigenen Kran.', 'In der Hängenden Kapelle läutet manchmal eine Glocke, die es nicht gibt.',
+          'Ein Gildenmeister hat beim Kartenspiel eine ganze Etage verloren.', 'Wer im Gewerk ein Händchen für Maschinen hat, wird bald von der Akademie geholt.',
+          'Ein Luftschiff ist mit leerem Laderaum zurückgekommen, und die Mannschaft schweigt.', 'In der Oper spukt es in Loge sieben.',
+          'Jemand verkauft Duldungsscheine, die echt aussehen.', 'Unter der Kante gibt es eine Treppe, die nach unten weiterführt als erlaubt.',
+          'Die Blauen Röcke suchen einen Kesselkobold, der einer Ratsherrin entlaufen ist.', 'Wer Sonne will, muss nur den richtigen Gärtner in der Krone bestechen.',
+          'Eine Kinderbande im Geflecht weiß alles, wenn man mit Zucker bezahlt.', 'Ein Fotograf des Amts verkauft Abzüge von Ratsbällen an Klatschblätter.']
+      },
+      komplikation: {
+        titel: 'Komplikation',
+        eintraege: ['Der Paternoster bleibt zwischen zwei Ebenen stecken.', 'Kontrolle am Kran: „Papiere, bitte.“', 'Schichtwechsel, die Straße ist voller Menschen.',
+          'Die Gebläse fallen aus, der Rauch steigt nach oben.', 'Ein Blauer Rock erkennt ein Gesicht.', 'Ein Luftschiff legt an, der Hafen wird gesperrt.',
+          'Ein Fotograf des Amts für Vermessung macht Bilder von allen Anwesenden.', 'Die Sperrstunden-Glocke läutet.', 'Ein Liebling läuft davon, und alle suchen ihn.',
+          'Nebel steigt auf, man sieht keine drei Schritte weit.', 'Ein Seil reißt irgendwo, alle schauen nach oben.', 'Ein Reporter des Höhenboten hängt sich an die Gruppe.',
+          'Jemand verlangt Paternoster-Gebühr, die es eigentlich nicht gibt.', 'Eine geweckte Maschine fängt an, sich seltsam zu benehmen.',
+          'Eine Predigerin der Gemeinde ruft auf dem Platz zur Umkehr auf, und die Menge bleibt stehen.']
+      },
+      stimmtNicht: {
+        titel: 'Etwas stimmt nicht',
+        eintraege: ['Eine Maschine summt eine Melodie, die niemand kennt.', 'Die Schichtglocke schlägt einmal zu viel.', 'Ein Liebling weigert sich zu singen.',
+          'Aus dem Wolkenmeer steigt mitten in der Nacht Wärme auf.', 'Eine Laterne brennt ohne Öl.', 'Ein Kran fährt, ohne dass jemand ihn bedient.',
+          'Auf einem Netz im Geflecht liegt frischer Raureif, sonst nirgends.', 'Alle Tauben sind fort.', 'Ein Paternoster hält auf einer Etage, die nicht beschriftet ist.',
+          'Die Uhren einer ganzen Straße gehen gleich falsch.', 'Jemand hat ein Höhenmeter-Abzeichen an eine Tür genagelt.', 'Ein Kind erzählt von Stimmen unter der Kante und lacht dabei nicht.']
+      }
+    }
+  },
+
+  /* ==========================================================
+     WESEN, LIEBLINGE, GEWECKTE MASCHINEN, STRANDGUT
+     ========================================================== */
+  chWunder: {
+    titel: 'Cirrusheim: Wesen und Wunder',
+    listen: {
+      liebling: {
+        titel: 'Liebling',
+        eintraege: ['ein Kesselkobold, der Tee immer auf genau die richtige Temperatur bringt', 'ein singender Hausgeist', 'eine Glücksfee, kaum größer als ein Daumen',
+          'ein Funkenwichtel, der Kerzen anzündet', 'eine sprechende Wetterfahne', 'ein Wolkenkätzchen, das in der Luft schläft',
+          'ein Staubgeist, der leidenschaftlich putzt', 'ein Schlüsselkobold, der jedes Schloss kennt und es nie verrät', 'ein Nebelhündchen, das bei Gefahr bellt']
+      },
+      lieblingMacke: {
+        titel: 'Macke des Lieblings',
+        eintraege: ['erträgt kein Wort Kritik', 'stiehlt Löffel', 'singt bei Lügen schief', 'versteckt sich vor Uniformen', 'mag nur einen Menschen',
+          'plappert Geheimnisse nach', 'wird bei Gewitter riesig', 'schläft genau dann, wenn man ihn braucht']
+      },
+      halter: {
+        titel: 'Halter',
+        eintraege: ['eine gelangweilte Erbin aus der Krone', 'ein Gildenmeister, der damit angibt', 'ein Kind, das ihn gefunden hat und nicht hergeben will',
+          'eine Opernsängerin, für die er auf der Bühne singt', 'ein Ratsschreiber, der ihn heimlich mag', 'niemand, der Schein ist abgelaufen']
+      },
+      maschine: {
+        titel: 'Geweckte Maschine',
+        eintraege: ['ein Lastkran', 'eine Schichtglocke', 'ein Paternoster', 'eine Druckerpresse', 'ein Gebläse', 'eine Nähmaschine', 'ein Kaffeeautomat in der Akademie',
+          'eine Straßenlaterne', 'eine Spieluhr', 'eine Dampfwalze', 'ein Fahrstuhl im Ratsturm', 'eine Taschenuhr']
+      },
+      eigenheit: {
+        titel: 'Eigenheit vom Wecker',
+        eintraege: ['riecht nach Pfeifentabak', 'hustet trocken', 'flucht leise beim Anlaufen', 'summt immer dieselbe Melodie', 'klopft im Takt eines alten Liedes',
+          'riecht nach Rosenwasser', 'lacht kurz, wenn sie stockt', 'seufzt bei jedem Halt', 'pfeift beim Abkühlen', 'zittert, wenn es dunkel wird', 'riecht nach Brot', 'räuspert sich vor jedem Einsatz']
+      },
+      maschineWill: {
+        titel: 'Was die Maschine jetzt will',
+        eintraege: ['zurück zu ihrem Wecker', 'nicht mehr arbeiten', 'gehört werden', 'einen Namen', 'Öl, viel Öl', 'jemanden beschützen', 'die Kante sehen',
+          'dass alle still sind', 'ein Lied zu Ende spielen', 'nie wieder angefasst werden']
+      },
+      strandgut: {
+        titel: 'Strandgut aus dem Wolkenmeer',
+        eintraege: ['eine Flaschenpost ohne Brief, nur mit Sand', 'ein Kompass, der nach oben zeigt', 'ein Kinderschuh, trocken, obwohl er aus den Wolken kam',
+          'eine Münze aus einer Stadt, die niemand kennt', 'ein Stück Takelage mit eingeritzten Zeichen', 'ein gläsernes Auge, warm', 'eine Taschenuhr, die rückwärts läuft',
+          'eine Feder, größer als ein Arm', 'ein versiegelter Brief an „wer immer das findet“', 'ein Zahnrad aus Knochen', 'eine Laterne, die nur im Nebel leuchtet',
+          'ein Puppenkopf, der blinzelt, wenn niemand hinsieht']
+      },
+      strandgutGefuehl: {
+        titel: 'Strandgut fühlt sich an',
+        eintraege: ['kalt wie Eis, egal wie lange man es hält', 'schwerer, als es aussieht', 'leicht feucht, immer', 'als würde es summen', 'völlig gewöhnlich, und gerade das beunruhigt',
+          'als hätte man es schon einmal besessen']
+      }
+    }
+  },
+
+  /* ==========================================================
+     GEGNER (Format „Der Eine Wurf“: Stufe + eine Besonderheit)
+     Sinnloses Töten gibt es in dieser Welt nicht: Jeder Gegner
+     bekommt einen Weg, ihn ohne Töten zu besiegen.
+     ========================================================== */
+  chGegner: {
+    titel: 'Cirrusheim: Gegner',
+    listen: {
+      gegner: {
+        titel: 'Gegner (mit Stufe)',
+        eintraege: ['Schwach · Kabeldieb in den Gerüsten', 'Schwach · Rußratte, groß wie ein Hund', 'Schwach · Taschendieb einer Kinderbande',
+          'Schwach · betrunkener Schichtarbeiter', 'Normal · Schläger eines Pfandleihers', 'Normal · übereifriger Blauer Rock',
+          'Normal · Nebelhund aus dem Schlund', 'Normal · geweckte Nähmaschine mit schlechter Laune', 'Normal · Kopfgeldjäger mit Duldungsliste',
+          'Stark · geweckter Lastkran', 'Stark · Wolkenrochen, der sich an einem Kabel verfangen hat', 'Stark · Leibwächterin einer Ratsfamilie',
+          'Stark · Geist eines abgestürzten Luftschiffers', 'Monster · Schlundmaul, das am Lotkabel heraufkriecht', 'Monster · erwachtes Hebewerk-Getriebe']
+      },
+      besonderheit: {
+        titel: 'Besonderheit (ein Satz)',
+        eintraege: ['Greift nur an, wenn man ihm den Rücken zudreht.', 'Hält sich an Seilen und Netzen fest, wer daran hängt, hat Nachteil.',
+          'Kann Dampf ablassen: Alle in der Nähe sehen eine Runde lang nichts.', 'Wird bei Licht langsamer, Nachteil auf seine Angriffe.',
+          'Ruft nach einer Runde Verstärkung, wenn niemand es verhindert.', 'Weicht Schlägen aus, aber nicht Netzen.',
+          'Sein Brüllen ist ein Schreckwurf gegen 15.', 'Repariert sich selbst, solange es Kohle hat.', 'Lässt sich mit Geld ablenken, ernsthaft.',
+          'Ist an die Kante gebunden und kann nicht weiter als eine Entfernung von ihr weg.', 'Wird lauter und wütender, je mehr Menschen zuschauen.',
+          'Kennt die Gruppe von früher und hat noch eine Rechnung offen.']
+      },
+      ausweg: {
+        titel: 'Ohne Töten besiegen',
+        eintraege: ['Dampf am Notventil ablassen, dann steht es still.', 'Ins Netz locken und einwickeln.', 'Ihm geben, was es eigentlich will.',
+          'Den Wecker der Maschine finden und mit ihm reden lassen.', 'Mit Licht oder Feuer zurück in den Schlund treiben.', 'Mit dem richtigen Lied beruhigen.',
+          'Bestechen, überreden oder einschüchtern.', 'Die Kette am Paternoster kappen und es wegfahren lassen.', 'Einen Blauen Rock rufen, wenn man sich das leisten kann.',
+          'Es müde laufen lassen, durch die Gerüste.', 'Seinen Besitzer finden, der es zurückruft.', 'Einfach weglaufen, eine Ebene höher, wohin es nicht kann.']
+      }
+    }
+  }
+};
+
+/* ============================================================
+   KOMBIWÜRFE für Cirrusheim
+   „Vorname“, „Nachname“ und „Beiname“ verwendet der Spieltisch,
+   um aus dem Ergebnis gleich einen NSC mit Namen zu machen;
+   „Gegner“ mit „Stufe · …“ setzt dort die Gegnerstufe.
+   ============================================================ */
+export const KOMBIS_CIRRUSHEIM = [
+  {
+    titel: 'NSC aus der Krone',
+    listen: [
+      { pfad: 'chLeute.vornameKrone',  label: 'Vorname' },
+      { pfad: 'chLeute.nachnameKrone', label: 'Nachname' },
+      { pfad: 'chLeute.berufKrone',    label: 'Beruf' },
+      { pfad: 'chLeute.aussehen',      label: 'Aussehen' },
+      { pfad: 'chLeute.tick',          label: 'Tick' },
+      { pfad: 'chLeute.wunsch',        label: 'Will' },
+      { pfad: 'chLeute.geheimnis',     label: 'Verschweigt' },
+      { pfad: 'chLeute.fraktion',      label: 'Verbunden mit' }
+    ]
+  },
+  {
+    titel: 'NSC aus den Galerien',
+    listen: [
+      { pfad: 'chLeute.vornameGalerie',  label: 'Vorname' },
+      { pfad: 'chLeute.nachnameGalerie', label: 'Nachname' },
+      { pfad: 'chLeute.berufGalerie',    label: 'Beruf' },
+      { pfad: 'chLeute.aussehen',        label: 'Aussehen' },
+      { pfad: 'chLeute.tick',            label: 'Tick' },
+      { pfad: 'chLeute.wunsch',          label: 'Will' },
+      { pfad: 'chLeute.geheimnis',       label: 'Verschweigt' },
+      { pfad: 'chLeute.fraktion',        label: 'Verbunden mit' }
+    ]
+  },
+  {
+    titel: 'NSC aus dem Gewerk',
+    listen: [
+      { pfad: 'chLeute.vornameGewerk',  label: 'Vorname' },
+      { pfad: 'chLeute.nachnameGewerk', label: 'Nachname' },
+      { pfad: 'chLeute.berufGewerk',    label: 'Beruf' },
+      { pfad: 'chLeute.aussehen',       label: 'Aussehen' },
+      { pfad: 'chLeute.tick',           label: 'Tick' },
+      { pfad: 'chLeute.wunsch',         label: 'Will' },
+      { pfad: 'chLeute.geheimnis',      label: 'Verschweigt' },
+      { pfad: 'chLeute.fraktion',       label: 'Verbunden mit' }
+    ]
+  },
+  {
+    titel: 'NSC aus dem Geflecht',
+    listen: [
+      { pfad: 'chLeute.rufnameGeflecht', label: 'Vorname' },
+      { pfad: 'chLeute.beinameGeflecht', label: 'Beiname' },
+      { pfad: 'chLeute.berufGeflecht',   label: 'Beruf' },
+      { pfad: 'chLeute.aussehen',        label: 'Aussehen' },
+      { pfad: 'chLeute.tick',            label: 'Tick' },
+      { pfad: 'chLeute.wunsch',          label: 'Will' },
+      { pfad: 'chLeute.geheimnis',       label: 'Verschweigt' },
+      { pfad: 'chLeute.fraktion',        label: 'Verbunden mit' }
+    ]
+  },
+  {
+    titel: 'Raum oben (Krone, Galerien)',
+    listen: [
+      { pfad: 'chOrte.ortKrone',      label: 'In der Krone' },
+      { pfad: 'chOrte.ortGalerie',    label: 'Oder in den Galerien' },
+      { pfad: 'chOrte.geruchOben',    label: 'Riecht nach' },
+      { pfad: 'chOrte.geraeuschOben', label: 'Klingt nach' },
+      { pfad: 'chOrte.benutzbar',     label: 'Benutzbar' },
+      { pfad: 'chOrte.versteckt',     label: 'Versteckt' }
+    ]
+  },
+  {
+    titel: 'Raum unten (Gewerk, Geflecht)',
+    listen: [
+      { pfad: 'chOrte.ortGewerk',      label: 'Im Gewerk' },
+      { pfad: 'chOrte.ortGeflecht',    label: 'Oder im Geflecht' },
+      { pfad: 'chOrte.geruchUnten',    label: 'Riecht nach' },
+      { pfad: 'chOrte.geraeuschUnten', label: 'Klingt nach' },
+      { pfad: 'chOrte.benutzbar',      label: 'Benutzbar' },
+      { pfad: 'chOrte.versteckt',      label: 'Versteckt' }
+    ]
+  },
+  {
+    titel: 'Gegner',
+    listen: [
+      { pfad: 'chGegner.gegner',       label: 'Gegner' },
+      { pfad: 'chGegner.besonderheit', label: 'Besonderheit' },
+      { pfad: 'chGegner.ausweg',       label: 'Ohne Töten besiegen' }
+    ]
+  },
+  {
+    titel: 'Geweckte Maschine',
+    listen: [
+      { pfad: 'chWunder.maschine',     label: 'Maschine' },
+      { pfad: 'chWunder.eigenheit',    label: 'Eigenheit vom Wecker' },
+      { pfad: 'chWunder.maschineWill', label: 'Will jetzt' }
+    ]
+  },
+  {
+    titel: 'Liebling',
+    listen: [
+      { pfad: 'chWunder.liebling',      label: 'Liebling' },
+      { pfad: 'chWunder.lieblingMacke', label: 'Macke' },
+      { pfad: 'chWunder.halter',        label: 'Halter' }
+    ]
+  },
+  {
+    titel: 'Strandgut',
+    listen: [
+      { pfad: 'chWunder.strandgut',        label: 'Gefunden' },
+      { pfad: 'chWunder.strandgutGefuehl', label: 'Fühlt sich an' }
+    ]
+  },
+  {
+    titel: 'Gerücht',
+    listen: [
+      { pfad: 'chStadt.geruecht', label: 'Man erzählt sich' },
+      { pfad: 'chLeute.fraktion', label: 'Gehört bei jemandem von' }
+    ]
+  },
+  {
+    titel: 'Etwas stimmt nicht',
+    listen: [
+      { pfad: 'chStadt.stimmtNicht', label: 'Was auffällt' },
+      { pfad: 'chOrte.geraeuschUnten', label: 'Dazu ein Geräusch' }
+    ]
+  },
+  {
+    titel: 'Komplikation',
+    listen: [
+      { pfad: 'chStadt.komplikation', label: 'Was passiert' }
+    ]
+  }
+];

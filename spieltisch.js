@@ -38,7 +38,7 @@ import { $, sicher, status, sitzung, merkeAbo, zufall, wuerfel, nutzerTippt, wue
 import { REGELN } from './daten/regeln.js';
 import { karteHtml } from './daten/regeln-render.js';
 import { textMitVerweisen, verlinkbar } from './daten/verweise.js';
-import { TABELLEN, KOMBIS } from './daten/tabellen.js';
+import { SETS, setsFuer, eintraegeVon } from './daten/sets.js';
 
 /* ------------------------------------------------------------
    Gegnerstufen — aus der Tabelle „Gegner“ in daten/regeln.js
@@ -361,19 +361,20 @@ function notierenHtml() {
    Erfinden (Kombiwürfe)
    ------------------------------------------------------------ */
 
-function eintraegeVon(pfad) {
-  const [g, l] = pfad.split('.');
-  return TABELLEN[g]?.listen[l]?.eintraege || [];
-}
+/* eintraegeVon kommt aus daten/sets.js. Welche Kombiwürfe hier
+   stehen, bestimmt das Tabellen-Set der Runde (Spielleitung →
+   Tabellen): erst das gewählte Set, darunter das Grundset. */
 
 function erfindenHtml() {
   return `
     <div class="karte" id="tisch-erfinden">
       <div class="karte-kopf"><h2>Schnell erfinden</h2>
-        <span class="hinweis">Die Gruppe fragt nach einem Namen oder einem Raum, den du nicht vorbereitet hast? Ein Tipp. Alle Tabellen stehen unter Spielleitung → Tabellen.</span></div>
-      <div class="knopf-gitter">
-        ${KOMBIS.map((k, i) => `<button type="button" data-kombi="${i}">${sicher(k.titel)}</button>`).join('')}
-      </div>
+        <span class="hinweis">Die Gruppe fragt nach einem Namen oder einem Raum, den du nicht vorbereitet hast? Ein Tipp. Set: <b>${sicher(setsFuer(sitzung.gruppe)[0].name)}</b>, umstellen unter Spielleitung → Tabellen.</span></div>
+      ${setsFuer(sitzung.gruppe).map((set, nr, alle) => `
+        ${alle.length > 1 ? `<h3 class="chronik-tag">${sicher(set.name)}</h3>` : ''}
+        <div class="knopf-gitter">
+          ${set.kombis.map((k, i) => `<button type="button" data-kombi="${set.schluessel}:${i}">${sicher(k.titel)}</button>`).join('')}
+        </div>`).join('')}
       ${erfunden ? `
       <div class="erfunden">
         ${erfunden.zeilen.map(z => `<div class="ergebnis-zeile"><span class="label">${sicher(z.label)}</span><span class="wert">${sicher(z.wert)}</span></div>`).join('')}
@@ -559,10 +560,12 @@ function binde(behaelter) {
 
   // --- Erfinden ---
   behaelter.querySelectorAll('[data-kombi]').forEach(k => k.addEventListener('click', () => {
-    const i = parseInt(k.dataset.kombi, 10);
+    const [setKey, i] = k.dataset.kombi.split(':');
+    const kombi = SETS[setKey]?.kombis[parseInt(i, 10)];
+    if (!kombi) return;
     erfunden = {
-      kombi: i,
-      zeilen: KOMBIS[i].listen.map(l => ({ label: l.label, wert: zufall(eintraegeVon(l.pfad)) || '' }))
+      kombi: k.dataset.kombi,
+      zeilen: kombi.listen.map(l => ({ label: l.label, wert: zufall(eintraegeVon(l.pfad)) || '' }))
     };
     zeichnen();
     $('tisch-erfinden')?.scrollIntoView({ block: 'nearest' });
@@ -570,13 +573,23 @@ function binde(behaelter) {
   $('btn-erfunden-nsc')?.addEventListener('click', async () => {
     if (!erfunden) return;
     const z = erfunden.zeilen;
-    const vor = z.find(x => x.label === 'Vorname')?.wert;
-    const nach = z.find(x => x.label === 'Nachname')?.wert;
-    const name = [vor, nach].filter(Boolean).join(' ') || z[0]?.wert || 'Neue Person';
-    const notiz = z.filter(x => x.label !== 'Vorname' && x.label !== 'Nachname')
+    const NAMENSTEILE = ['Vorname', 'Nachname', 'Beiname'];
+    let name = NAMENSTEILE.map(t => z.find(x => x.label === t)?.wert).filter(Boolean).join(' ');
+    // Gegner aus einem Set: „Normal · Nebelhund aus dem Schlund“
+    // wird zu Stufe normal mit passenden Werten und LP.
+    let stufe = 'person';
+    const gegner = z.find(x => x.label === 'Gegner')?.wert || '';
+    const treffer = gegner.match(/^\s*(Schwach|Normal|Stark|Monster)\s*·\s*(.+)$/i);
+    if (treffer && STUFEN[treffer[1].toLowerCase()]) {
+      stufe = treffer[1].toLowerCase();
+      name = name || treffer[2].trim();
+    }
+    name = name || z[0]?.wert || 'Neue Person';
+    const notiz = z.filter(x => !NAMENSTEILE.includes(x.label) && x.label !== 'Gegner')
       .map(x => `${x.label}: ${x.wert}`).join(' · ');
+    const lp = STUFEN[stufe]?.lp ?? null;
     const nr = alleNsc().reduce((m, n) => Math.max(m, n.nr || 0), 0) + 1;
-    await SLNotizen.anlegen(gid, { typ: 'nsc', stufe: 'person', name, notiz, lp: null, lpMax: null, aus: false, nr });
+    await SLNotizen.anlegen(gid, { typ: 'nsc', stufe, name, notiz, lp, lpMax: lp, aus: false, nr });
     erfunden = null;
     status(`${name} steht jetzt bei NSC und Gegner`);
   });

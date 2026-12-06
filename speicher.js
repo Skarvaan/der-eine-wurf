@@ -310,6 +310,12 @@ export const Gruppen = {
   /** Eigene Bereiche des Weltbuchs (zusätzlich zu den festen).
       Im Gruppendokument wie die Hausregeln: alle lesen, nur die
       SL schreibt. */
+  /** Welches Tabellen-Set die Runde benutzt (daten/sets.js).
+      Kein Geheimnis, deshalb im Gruppendokument. */
+  async tabellenSetSetzen(gid, schluessel) {
+    await updateDoc(doc(db, 'gruppen', gid), { tabellenSet: schluessel });
+  },
+
   async weltBereicheSetzen(gid, liste) {
     await updateDoc(doc(db, 'gruppen', gid), { weltBereiche: liste });
   },

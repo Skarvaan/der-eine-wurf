@@ -47,6 +47,9 @@ daten/regeln-render.js  Baut daraus HTML — von app.js UND regelwerk.js
                       benutzt, absichtlich ohne Firebase-Abhängigkeit
 daten/verweise.js     Verweis-Knöpfe [[Regel: Gegner]], „Erwähnt in“,
                       Auswahlfenster „Verweis einfügen“ (ohne Firebase)
+daten/sets.js         Tabellen-Sets (Grundset, Cirrusheim …), aktives Set
+                      der Runde, eintraegeVon() über alle Sets
+daten/tabellen-cirrusheim.js  Set „Cirrusheim“ (nur allgemein Bekanntes!)
 daten/werte.js        ATTRIBUTE, FERTIGKEITEN und die „?“-Schnellhilfe
                       (Texte aus regeln.js) — für charakter.js UND sl.js
 ```
@@ -264,6 +267,23 @@ charakter.js zeigt Bogen und Notizbuch (nur lesen) der gewählten
 Person über `sichtUid()`, nie den Start-Bildschirm; geteilt.js zeigt
 nur deren Wissen und trägt nichts ein. Wer ein neues Modul baut, das
 nach `sitzung.nutzer.uid` filtert, muss die Vorschau mitdenken.
+
+## Tabellen-Sets
+
+Die SL wählt pro Runde ein Set (Spielleitung → Tabellen), gespeichert
+als `tabellenSet` im Gruppendokument. `setsFuer(gruppe)` liefert erst
+das gewählte Set, dann das Grundset; sl.js (Tabellen) und
+spieltisch.js („Schnell erfinden“) zeigen beide. Kombi-Knöpfe tragen
+`data-kombi="set:index"`. Gruppenschlüssel je Set mit eigenem Präfix
+(`ch…` für Cirrusheim), damit `eintraegeVon(pfad)` eindeutig bleibt.
+Labels „Vorname“, „Nachname“, „Beiname“ und „Gegner“ („Normal · …“)
+wertet der Spieltisch beim „Als NSC übernehmen“ aus.
+
+**Set-Dateien sind öffentlich** (liegen im Repo und auf der Webseite).
+Darum nur allgemein bekanntes Weltwissen hinein, nie Spoiler: keine
+Wahrheiten über Fälle, keine Geheimnisse von Fraktionen, nichts über
+den Kampagnenbogen. Das Kontextdokument der SL zu Cirrusheim gehört
+NICHT ins Repo.
 
 ## SL ändert Charaktere (Spielleitung → Charaktere)
 
