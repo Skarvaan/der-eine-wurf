@@ -229,6 +229,19 @@ Bereichen zum Aufklappen, nicht nach Datum. Die privaten Notizen
 heißen in der SL-Zone „Welt (privat)“; „Ins Weltbuch“ legt dort eine
 gekürzte Kopie an.
 
+**Eigene Bereiche** legt die SL unter „Bereiche verwalten“ im Weltbuch
+an; sie stehen im Gruppendokument als `weltBereiche: [name, …]`
+(`Gruppen.weltBereicheSetzen`), `alleBereiche()` in geteilt.js setzt
+feste und eigene zusammen, „Sonstiges“ bleibt am Ende.
+
+**Wissen nach Herkunft**: eigene Sammlung `gruppen/{gid}/wissen/{wid}`
+`{ herkunft, titel, text, empfaenger: [uid] }`, NICHT in `geteilt`.
+Lesen nur SL und wer in `empfaenger` steht, schreiben nur SL (eigene
+Regel in firestore.rules). Spieler laden mit `Wissen.fuerMich()`
+(array-contains auf die eigene UID, sonst lehnt Firestore die Abfrage
+ab). Angezeigt im Weltbuch-Reiter: für Spieler „nur für dich“, für die
+SL mit Formular und Empfängerauswahl (Figur + Person).
+
 **Verweise** stehen als `[[Art: Titel]]` im Text (Arten: Regel, Welt,
 Ort, Person, Indiz, Journal) und werden über `textMitVerweisen()` bzw.
 im Regel-Renderer zu Knöpfen. Ziel wird über den Titel gesucht. Ein

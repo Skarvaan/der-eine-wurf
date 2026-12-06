@@ -307,6 +307,13 @@ export const Gruppen = {
     await updateDoc(doc(db, 'gruppen', gid), { hausregeln: liste });
   },
 
+  /** Eigene Bereiche des Weltbuchs (zusätzlich zu den festen).
+      Im Gruppendokument wie die Hausregeln: alle lesen, nur die
+      SL schreibt. */
+  async weltBereicheSetzen(gid, liste) {
+    await updateDoc(doc(db, 'gruppen', gid), { weltBereiche: liste });
+  },
+
   async ansageSetzen(gid, text) {
     await updateDoc(doc(db, 'gruppen', gid), {
       ansage: text ? { text, zeit: Date.now() } : null
@@ -380,6 +387,40 @@ function sammlung(name) {
 export const Charaktere = sammlung('charaktere');
 export const Geteilt    = sammlung('geteilt');
 export const SLNotizen  = sammlung('sl');
+
+/* ============================================================
+   WISSEN NACH HERKUNFT — nur für ausgewählte Figuren
+   ============================================================
+   gruppen/{gid}/wissen/{wid}  →  { herkunft, titel, text,
+                                   empfaenger: [uid, …] }
+
+   Was eine Figur aus ihrer Herkunft weiß (Adel, Gilde, ein Dorf
+   im Norden …), soll nicht die ganze Runde lesen. Deshalb eine
+   EIGENE Sammlung und nicht "geteilt": Laut firestore.rules liest
+   ein Dokument nur die SL und wer in "empfaenger" steht. Die
+   Oberfläche allein könnte das nicht schützen.
+
+   Spieler dürfen die Sammlung nicht als Ganzes abfragen, nur mit
+   „empfaenger enthält mich“. Firestore lässt eine Abfrage nur zu,
+   wenn JEDES mögliche Ergebnis die Regel erfüllt; deshalb die
+   eigene Funktion fuerMich statt sammlung().abonnieren. */
+const wissenSammlung = sammlung('wissen');
+export const Wissen = {
+  ...wissenSammlung,
+
+  /** Nur die Einträge, die an mich gegeben wurden (Spieler) */
+  fuerMich(gid, rueckruf) {
+    const abfrage = query(collection(db, 'gruppen', gid, 'wissen'),
+      where('empfaenger', 'array-contains', auth.currentUser.uid));
+    return onSnapshot(abfrage,
+      s => rueckruf(s.docs.map(d => ({ id: d.id, ...d.data() }))),
+      fehler => {
+        // Meist: firestore.rules noch nicht neu eingespielt
+        console.warn('Wissen nicht lesbar:', fehler.code);
+        rueckruf([]);
+      });
+  }
+};
 
 /* ============================================================
    NOTIZBUCH — private Notizen je Person

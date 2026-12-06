@@ -25,7 +25,7 @@
    sie aus seinem eigenen Bereich herüber (siehe sl.js).
    ============================================================ */
 
-import { Geteilt } from './speicher.js';
+import { Geteilt, Wissen, Charaktere, Gruppen } from './speicher.js';
 import { $, $$, sicher, sitzung, merkeAbo, zeitpunkt, status, nutzerTippt, hatOffeneAenderungen } from './app.js';
 import { textMitVerweisen, verlinkbar, verweisQuelleSetzen, rueckverweiseHtml } from './daten/verweise.js';
 import { symbol } from './daten/regeln-render.js';
@@ -57,11 +57,23 @@ export const WELT_BEREICHE = [
   ['Magie und Übernatürliches',   'kerze'],
   ['Geschichte und Legenden',     'buch'],
   ['Gruppen und Mächte',          'gruppe'],
+  ['Gesellschaft und Stände',     'hut'],
   ['Alltag, Technik und Handel',  'zahnrad'],
   ['Sonstiges',                   'feder']
 ];
-const BEREICH_NAMEN = WELT_BEREICHE.map(b => b[0]);
-const bereichVon = (e) => BEREICH_NAMEN.includes(e.bereich) ? e.bereich : 'Sonstiges';
+/* Feste Bereiche plus die eigenen der SL (Gruppendokument,
+   weltBereiche). „Sonstiges“ bleibt immer am Ende, damit dort
+   landet, was keinen Bereich (mehr) hat, z. B. nach dem Löschen
+   eines eigenen Bereichs. */
+function alleBereiche() {
+  const fest = WELT_BEREICHE.filter(([n]) => n !== 'Sonstiges');
+  const eigene = (sitzung.gruppe?.weltBereiche || [])
+    .filter(n => !WELT_BEREICHE.some(([f]) => f === n))
+    .map(n => [n, 'stern']);
+  return [...fest, ...eigene, ['Sonstiges', 'feder']];
+}
+const bereichNamen = () => alleBereiche().map(b => b[0]);
+const bereichVon = (e) => bereichNamen().includes(e.bereich) ? e.bereich : 'Sonstiges';
 
 /* Aufgeklappte Bereiche überleben das Neuzeichnen */
 const offeneBereiche = new Set(['Überblick']);
@@ -89,10 +101,25 @@ function istNeu(e) {
 function neuZaehlerSetzen() {
   const knopf = $('zone-knopf-geteilt');
   if (!knopf) return;
-  const zahl = alle.filter(istNeu).length;
+  // Neues Wissen zählt für Spieler mit (die SL schreibt es selbst)
+  const zahl = alle.filter(istNeu).length + (sitzung.istSL ? 0 : wissen.filter(istNeu).length);
   if (zahl) knopf.dataset.neu = String(zahl); else delete knopf.dataset.neu;
 }
 let aboBeenden = null;
+
+/* Wissen nach Herkunft (Sammlung "wissen", siehe speicher.js).
+   Die SL bekommt alles und dazu die Charaktere (für die Auswahl,
+   wer etwas weiß), Spieler nur die Einträge, die an sie gingen. */
+let wissen = [];
+let figuren = [];
+let wissenAbos = [];
+let wissenBearbeiten = null;    // ID des Eintrags, der gerade geändert wird
+let wissenOffen = false;        // Formular aufgeklappt?
+let bereicheOffen = false;      // „Bereiche verwalten“ aufgeklappt?
+/* Entwurf des Wissen-Formulars: Was getippt ist, überlebt so das
+   Neuzeichnen, wenn währenddessen woanders etwas passiert. */
+let wissenEntwurf = { herkunft: '', titel: '', text: '', empfaenger: [] };
+const leererEntwurf = () => ({ herkunft: '', titel: '', text: '', empfaenger: [] });
 let zeichnenAusstehend = false;
 
 /* Siehe charakter.js: nicht neu zeichnen, solange getippt wird —
@@ -119,7 +146,10 @@ document.addEventListener('verweise-geaendert', (ev) => {
 
 export function beendeGeteilt() {
   if (aboBeenden) { aboBeenden(); aboBeenden = null; }
-  alle = [];
+  wissenAbos.forEach(f => { try { f(); } catch (e) {} });
+  wissenAbos = [];
+  alle = []; wissen = []; figuren = [];
+  wissenBearbeiten = null; wissenEntwurf = leererEntwurf();
 }
 
 export function starteGeteilt(gruppenId) {
@@ -144,7 +174,22 @@ export function starteGeteilt(gruppenId) {
     zeichnenSicher();
   });
   merkeAbo(aboBeenden);
+
+  if (sitzung.istSL) {
+    wissenAbos = [
+      Wissen.abonnieren(gid, (liste) => { wissen = liste; zeichnenSicher(); }),
+      Charaktere.abonnieren(gid, (liste) => { figuren = liste; zeichnenSicher(); })
+    ];
+  } else {
+    wissenAbos = [Wissen.fuerMich(gid, (liste) => {
+      wissen = liste; neuZaehlerSetzen(); zeichnenSicher();
+    })];
+  }
+  wissenAbos.forEach(merkeAbo);
 }
+
+// Eigene Bereiche stehen im Gruppendokument
+document.addEventListener('gruppe-geaendert', () => { if (gid) zeichnenSicher(); });
 
 /* ============================================================
    ZEICHNEN
@@ -158,7 +203,7 @@ function zeichnen() {
   const eintraege = alle
     .filter(e => aktiverTyp === 'alles' || e.typ === aktiverTyp)
     .filter(e => !s || `${e.titel} ${e.text} ${e.autorName}`.toLowerCase().includes(s));
-  const neue = alle.filter(istNeu).length;
+  const neue = alle.filter(istNeu).length + (sitzung.istSL ? 0 : wissen.filter(istNeu).length);
 
   // Wer darf hier etwas anlegen? Spieler nur ins Journal; in
   // „Alles“ landet ihr Eintrag deshalb automatisch dort.
@@ -171,6 +216,7 @@ function zeichnen() {
         <h2>${aktiverTyp === 'alles' ? 'Chronik' : TYP_BEZEICHNUNG[aktiverTyp]}</h2>
         <span class="hinweis">${TYP_HINWEIS[aktiverTyp]}</span>
       </div>
+      ${aktiverTyp === 'welt' && sitzung.istSL ? bereicheVerwaltenHtml() : ''}
       <div class="chronik-werkzeuge">
         <label class="feld"><span>Durchsuchen</span>
           <input type="search" id="geteilt-suche" value="${sicher(suche)}" placeholder="z. B. Jorge, Schlüssel, Kirchturm"></label>
@@ -184,6 +230,7 @@ function zeichnen() {
                                : 'Die Spielleitung hat noch nichts ins Weltbuch geschrieben.')
               : 'Noch nichts hier. Was am Tisch passiert, lässt sich oben festhalten.'}</p>`}
     </div>
+    ${aktiverTyp === 'welt' ? wissenHtml(s) : ''}
   `;
 
   behaelter.querySelector('.schreib-karte')?.addEventListener('toggle', (ev) => {
@@ -192,6 +239,9 @@ function zeichnen() {
 
   if (darfAnlegen) bindeFormular();
   bindeEintraege(behaelter);
+
+  bindeBereiche(behaelter);
+  bindeWissen(behaelter);
 
   behaelter.querySelectorAll('.weltbuch-bereich').forEach(d => d.addEventListener('toggle', () => {
     if (d.open) offeneBereiche.add(d.dataset.bereich); else offeneBereiche.delete(d.dataset.bereich);
@@ -217,7 +267,7 @@ function zeichnen() {
     der Reihenfolge, in der sie geschrieben wurden (wie Kapitel
     eines Buchs). Beim Suchen ist alles aufgeklappt. */
 function weltbuchHtml(eintraege, suchend) {
-  return WELT_BEREICHE.map(([bereich, icon]) => {
+  return alleBereiche().map(([bereich, icon]) => {
     const liste = eintraege.filter(e => bereichVon(e) === bereich)
       .sort((a, b) => (a.angelegt?.seconds || 0) - (b.angelegt?.seconds || 0));
     if (!liste.length) return '';
@@ -232,6 +282,208 @@ function weltbuchHtml(eintraege, suchend) {
         <div class="klapp-inhalt">${liste.map(eintrag).join('')}</div>
       </details>`;
   }).join('');
+}
+
+/* ------------------------------------------------------------
+   Eigene Bereiche (nur SL)
+   ------------------------------------------------------------ */
+
+function bereicheVerwaltenHtml() {
+  const eigene = sitzung.gruppe?.weltBereiche || [];
+  return `
+    <details class="bereiche-verwalten" ${bereicheOffen ? 'open' : ''}>
+      <summary>Bereiche verwalten</summary>
+      <p class="leise" style="font-size:13px;margin:4px 0 8px">Eigene Bereiche stehen für alle im Weltbuch, sobald ein Eintrag darin liegt. Wird einer gelöscht, wandern seine Einträge nach „Sonstiges“.</p>
+      <div class="zeile-eingabe">
+        <input type="text" id="neuer-bereich" placeholder="z. B. Religion und Glaube" aria-label="Neuer Bereich">
+        <button type="button" class="knopf-klein" id="btn-bereich-neu">Anlegen</button>
+      </div>
+      ${eigene.length ? `<ul class="liste" style="margin-top:8px">${eigene.map(b => `
+        <li><span style="flex:1;min-width:0">${sicher(b)}</span>
+          <button type="button" class="loeschen" data-bereich-weg="${sicher(b)}" title="Bereich löschen" aria-label="Bereich löschen">×</button></li>`).join('')}</ul>` : ''}
+    </details>`;
+}
+
+function bindeBereiche(behaelter) {
+  behaelter.querySelector('.bereiche-verwalten')?.addEventListener('toggle', (ev) => { bereicheOffen = ev.target.open; });
+  const anlegen = async () => {
+    const name = $('neuer-bereich').value.trim();
+    if (!name) return;
+    if (bereichNamen().some(b => b.toLowerCase() === name.toLowerCase())) { status('Diesen Bereich gibt es schon'); return; }
+    await Gruppen.weltBereicheSetzen(gid, [...(sitzung.gruppe?.weltBereiche || []), name]);
+    status(`Bereich „${name}“ angelegt, beim nächsten Eintrag auswählbar`);
+  };
+  $('btn-bereich-neu')?.addEventListener('click', anlegen);
+  $('neuer-bereich')?.addEventListener('keydown', e => { if (e.key === 'Enter') anlegen(); });
+  // Achtung: data-bereich-weg landet als dataset.bereichWeg
+  behaelter.querySelectorAll('[data-bereich-weg]').forEach(k => k.addEventListener('click', async () => {
+    const name = k.dataset.bereichWeg;
+    const zahl = alle.filter(e => e.typ === 'welt' && e.bereich === name).length;
+    if (!confirm(`Bereich „${name}“ löschen?${zahl ? ` Die ${zahl} Einträge darin stehen danach unter „Sonstiges“.` : ''}`)) return;
+    await Gruppen.weltBereicheSetzen(gid, (sitzung.gruppe?.weltBereiche || []).filter(b => b !== name));
+  }));
+}
+
+/* ------------------------------------------------------------
+   Wissen nach Herkunft
+   ------------------------------------------------------------ */
+
+/** Wer kann Wissen bekommen? Alle Spielenden der Runde (nicht die
+    SL), beschriftet mit Figur und Person, damit man am Tisch die
+    Figur wiedererkennt. */
+function empfaengerListe() {
+  const mitglieder = sitzung.gruppe?.mitglieder || {};
+  return Object.entries(mitglieder)
+    .filter(([uid, m]) => m.rolle !== 'sl' && uid !== sitzung.gruppe?.slUid)
+    .map(([uid, m]) => {
+      const figur = figuren.find(f => f.besitzer === uid);
+      return { uid, figur: figur?.name || '', person: m.name || 'Unbekannt' };
+    })
+    .sort((a, b) => (a.figur || a.person).localeCompare(b.figur || b.person, 'de'));
+}
+
+function empfaengerName(uid) {
+  const e = empfaengerListe().find(x => x.uid === uid);
+  if (!e) return 'jemand, der nicht mehr in der Runde ist';
+  return e.figur ? `${e.figur} (${e.person})` : e.person;
+}
+
+function wissenEintragHtml(w) {
+  const neu = !sitzung.istSL && istNeu(w);
+  return `
+    <div class="eintrag wissen-eintrag ${neu ? 'ist-neu' : ''}" data-wissen="${sicher(w.id)}">
+      <div class="eintrag-kopf">
+        <h4>${sicher(w.titel || 'Ohne Titel')}</h4>
+        ${neu ? '<span class="marke neu">neu</span>' : ''}
+        <span class="marke wissen">${sitzung.istSL ? `für ${(w.empfaenger || []).length}` : 'nur für dich'}</span>
+      </div>
+      <p>${textMitVerweisen(w.text || '')}</p>
+      ${sitzung.istSL ? `
+      <div class="wissen-empfaenger"><span>Weiß Bescheid:</span>
+        ${(w.empfaenger || []).map(uid => `<span class="marke">${sicher(empfaengerName(uid))}</span>`).join('') || '<span class="leise">niemand</span>'}</div>
+      <div class="eintrag-fuss">
+        <button type="button" class="knopf-klein" data-wissen-aendern="${sicher(w.id)}">Ändern</button>
+        <button type="button" class="knopf-klein knopf-gefahr" data-wissen-weg="${sicher(w.id)}">Löschen</button>
+      </div>` : ''}
+    </div>`;
+}
+
+function wissenNachHerkunft(liste) {
+  const gruppen = new Map();
+  liste.forEach(w => {
+    const h = (w.herkunft || '').trim() || 'Ohne Herkunft';
+    if (!gruppen.has(h)) gruppen.set(h, []);
+    gruppen.get(h).push(w);
+  });
+  return [...gruppen.entries()].sort((a, b) => a[0].localeCompare(b[0], 'de')).map(([h, l]) => `
+    <h3 class="chronik-tag">Herkunft: ${sicher(h)}</h3>
+    ${l.map(wissenEintragHtml).join('')}`).join('');
+}
+
+function wissenHtml(s) {
+  const liste = wissen
+    .filter(w => !s || `${w.herkunft} ${w.titel} ${w.text}`.toLowerCase().includes(s))
+    .sort((a, b) => (a.angelegt?.seconds || 0) - (b.angelegt?.seconds || 0));
+
+  if (!sitzung.istSL) {
+    if (!liste.length) return '';
+    return `
+      <div class="karte wissen-karte" id="wissen-karte">
+        <div class="karte-kopf"><h2>Wissen nach Herkunft</h2>
+          <span class="hinweis">Nur du siehst das, und die Spielleitung. Deine Figur weiß es aus ihrer Herkunft. Ob sie es den anderen erzählt, entscheidest du am Tisch.</span></div>
+        ${wissenNachHerkunft(liste)}
+      </div>`;
+  }
+
+  const kandidaten = empfaengerListe();
+  const herkuenfte = [...new Set(wissen.map(w => (w.herkunft || '').trim()).filter(Boolean))];
+  const e = wissenEntwurf;
+  return `
+    <div class="karte wissen-karte" id="wissen-karte">
+      <div class="karte-kopf"><h2>Wissen nach Herkunft</h2>
+        <span class="hinweis">Wissen, das nur einzelne Figuren haben, zum Beispiel aus Adel, Gilde oder Heimatdorf. Es sehen nur die ausgewählten Spielenden (im Weltbuch unter „Wissen nach Herkunft“) und du. Geschützt über die Firebase-Regeln, nicht nur über die Anzeige.</span></div>
+
+      <details class="schreib-karte wissen-formular" ${wissenOffen || wissenBearbeiten ? 'open' : ''}>
+        <summary><span class="schreib-plus" aria-hidden="true">+</span> ${wissenBearbeiten ? 'Wissen ändern' : 'Wissen vergeben'}</summary>
+        <label class="feld"><span>Herkunft (woher die Figur das weiß)</span>
+          <input type="text" id="wissen-herkunft" list="wissen-herkuenfte" value="${sicher(e.herkunft)}" placeholder="z. B. Adel, Gilde der Kesselbauer, Dorf am Moor">
+          <datalist id="wissen-herkuenfte">${herkuenfte.map(h => `<option value="${sicher(h)}">`).join('')}</datalist></label>
+        <label class="feld"><span>Überschrift</span>
+          <input type="text" id="wissen-titel" value="${sicher(e.titel)}" placeholder="z. B. Der wahre Erbe von Haus Falkenrath"></label>
+        <div class="feld"><span>Was die Figur weiß</span>
+          ${verlinkbar(`<textarea id="wissen-text" rows="4" aria-label="Was die Figur weiß">${sicher(e.text)}</textarea>`)}</div>
+        <div class="feld"><span>Wer weiß es?</span>
+          ${kandidaten.length ? `<div class="wissen-wahl">${kandidaten.map(k => `
+            <label class="haken"><input type="checkbox" class="wissen-empf" value="${sicher(k.uid)}" ${e.empfaenger.includes(k.uid) ? 'checked' : ''}>
+              <span>${k.figur ? `<b>${sicher(k.figur)}</b> · ${sicher(k.person)}` : sicher(k.person)}</span></label>`).join('')}</div>`
+          : '<p class="leise">Noch keine Spielenden in der Runde.</p>'}</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button type="button" class="knopf knopf-haupt" id="btn-wissen-speichern">${wissenBearbeiten ? 'Änderung speichern' : 'Wissen vergeben'}</button>
+          ${wissenBearbeiten ? '<button type="button" class="knopf" id="btn-wissen-abbrechen">Abbrechen</button>' : ''}
+        </div>
+      </details>
+
+      ${liste.length ? wissenNachHerkunft(liste) : '<p class="leise" style="margin-top:10px">Noch kein Wissen vergeben.</p>'}
+    </div>`;
+}
+
+function bindeWissen(behaelter) {
+  behaelter.querySelector('.wissen-formular')?.addEventListener('toggle', (ev) => { wissenOffen = ev.target.open; });
+
+  // Entwurf mitschreiben (siehe wissenEntwurf)
+  const merken = () => {
+    wissenEntwurf = {
+      herkunft: $('wissen-herkunft')?.value || '',
+      titel: $('wissen-titel')?.value || '',
+      text: $('wissen-text')?.value || '',
+      empfaenger: [...behaelter.querySelectorAll('.wissen-empf:checked')].map(c => c.value)
+    };
+  };
+  behaelter.querySelector('.wissen-formular')?.addEventListener('input', merken);
+  behaelter.querySelector('.wissen-formular')?.addEventListener('change', merken);
+
+  $('btn-wissen-speichern')?.addEventListener('click', async () => {
+    merken();
+    const { herkunft, titel, text, empfaenger } = wissenEntwurf;
+    if (!titel.trim() && !text.trim()) { alert('Bitte eine Überschrift oder einen Text eintragen.'); return; }
+    if (!empfaenger.length) { alert('Bitte mindestens eine Figur auswählen, die das weiß.'); return; }
+    const daten = { herkunft: herkunft.trim(), titel: titel.trim(), text: text.trim(), empfaenger };
+    const knopf = $('btn-wissen-speichern');
+    knopf.disabled = true;
+    try {
+      if (wissenBearbeiten) await Wissen.aendern(gid, wissenBearbeiten, daten);
+      else await Wissen.anlegen(gid, daten);
+      status(`Wissen vergeben an ${empfaenger.length === 1 ? empfaengerName(empfaenger[0]) : empfaenger.length + ' Figuren'}`);
+      wissenBearbeiten = null;
+      wissenOffen = false;
+      wissenEntwurf = leererEntwurf();
+      zeichnen();
+    } catch (fehler) {
+      console.error(fehler);
+      alert('Das Wissen konnte nicht gespeichert werden. Sind die neuen firestore.rules schon eingespielt?');
+      knopf.disabled = false;
+    }
+  });
+
+  $('btn-wissen-abbrechen')?.addEventListener('click', () => {
+    wissenBearbeiten = null; wissenEntwurf = leererEntwurf(); zeichnen();
+  });
+
+  // Achtung: data-wissen-aendern landet als dataset.wissenAendern
+  behaelter.querySelectorAll('[data-wissen-aendern]').forEach(k => k.addEventListener('click', () => {
+    const w = wissen.find(x => x.id === k.dataset.wissenAendern);
+    if (!w) return;
+    wissenBearbeiten = w.id;
+    wissenEntwurf = { herkunft: w.herkunft || '', titel: w.titel || '', text: w.text || '', empfaenger: [...(w.empfaenger || [])] };
+    zeichnen();
+    $('wissen-karte')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }));
+
+  behaelter.querySelectorAll('[data-wissen-weg]').forEach(k => k.addEventListener('click', async () => {
+    const w = wissen.find(x => x.id === k.dataset.wissenWeg);
+    if (!w || !confirm(`„${w.titel || 'Ohne Titel'}“ löschen? Die Figuren sehen es danach nicht mehr.`)) return;
+    await Wissen.loeschen(gid, w.id);
+  }));
 }
 
 /** Springt zu einem Eintrag (Ziel eines Verweises). Gibt false
@@ -302,7 +554,7 @@ function formular(leer = false) {
       ${sitzung.istSL && (artWahl || aktiverTyp === 'welt') ? `
       <label class="feld" id="neu-bereich-feld" ${aktiverTyp === 'welt' ? '' : 'hidden'}><span>Bereich im Weltbuch</span>
         <select id="neu-bereich">
-          ${BEREICH_NAMEN.map(b => `<option>${sicher(b)}</option>`).join('')}
+          ${bereichNamen().map(b => `<option>${sicher(b)}</option>`).join('')}
         </select></label>` : ''}
       <label class="feld">
         <span>Überschrift</span>
@@ -413,7 +665,7 @@ function bearbeitenOeffnen(e) {
     <label class="feld"><span>Überschrift</span>
       <input type="text" class="bearb-titel" value="${sicher(e.titel || '')}"></label>
     ${e.typ === 'welt' ? `<label class="feld"><span>Bereich im Weltbuch</span>
-      <select class="bearb-bereich">${BEREICH_NAMEN.map(b =>
+      <select class="bearb-bereich">${bereichNamen().map(b =>
         `<option ${bereichVon(e) === b ? 'selected' : ''}>${sicher(b)}</option>`).join('')}</select></label>` : ''}
     <div class="feld"><span>Text</span>
       ${verlinkbar(`<textarea class="bearb-text" rows="6" aria-label="Text">${sicher(e.text || '')}</textarea>`)}</div>

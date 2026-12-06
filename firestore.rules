@@ -173,6 +173,19 @@ service cloud.firestore {
       }
 
       // ------------------------------------------------------
+      // WISSEN NACH HERKUNFT
+      // Die SL gibt Wissen gezielt an einzelne Figuren. Lesen darf
+      // nur die SL und wer in "empfaenger" steht; schreiben nur
+      // die SL. Spieler fragen mit array-contains auf die eigene
+      // UID ab, das erfüllt diese Regel für jedes Ergebnis.
+      // ------------------------------------------------------
+      match /wissen/{wid} {
+        allow read: if istSL(gid)
+          || (istMitglied(gid) && request.auth.uid in resource.data.empfaenger);
+        allow create, update, delete: if istSL(gid);
+      }
+
+      // ------------------------------------------------------
       // GETEILTER BEREICH
       // Alles, was der Spielleiter für alle freigibt:
       // gefundene Indizien, Orte, bekannte Personen — plus das

@@ -1742,3 +1742,23 @@ button.wert-kachel:active { background: rgba(201,143,42,0.18); border-top-color:
 }
 @media (prefers-reduced-motion: reduce) { .aufleuchten { animation: none; outline: 2px solid var(--weltbuch); } }
 #zone-geteilt .eintrag, #zone-regeln .klapp-regel { scroll-margin-top: calc(130px + env(safe-area-inset-top)); }
+
+/* --- Wissen nach Herkunft (geteilt.js, Weltbuch) ---
+   Kupfer statt Weltbuch-Blau: Es soll sofort auffallen, dass das
+   NICHT alle wissen. */
+.wissen-karte { border-color: var(--kupfer); }
+.wissen-karte .karte-kopf h2 { color: var(--kupfer-hell); }
+.marke.wissen { border-color: var(--kupfer-hell); color: var(--kupfer-hell); }
+.wissen-eintrag { border-left-color: var(--kupfer); }
+.wissen-empfaenger { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; font-size: 13px; }
+.wissen-empfaenger > span:first-child { color: var(--text-leise); }
+.wissen-wahl { display: grid; gap: 0 12px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+.wissen-formular { margin: 4px 0 12px; }
+.wissen-formular[open] { padding-bottom: 4px; border-bottom: 1px solid var(--linie); }
+
+/* „Bereiche verwalten“ im Weltbuch (nur SL) */
+.bereiche-verwalten { margin: 0 0 12px; }
+.bereiche-verwalten > summary {
+  min-height: var(--tipp); display: flex; align-items: center; cursor: pointer;
+  font-size: 13px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--weltbuch);
+}
