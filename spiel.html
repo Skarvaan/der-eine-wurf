@@ -159,6 +159,17 @@
 </dialog>
 
 
+<!-- Auswahl für die Spielersicht der SL -->
+<dialog id="vorschau-dialog" class="konto-dialog">
+  <div class="anmelde-karte">
+    <h2>Spielersicht</h2>
+    <p class="leise" style="margin-bottom:12px">So siehst du die App wie die Spielenden. Was ein Spieler nicht lesen darf (dein Spieltisch, die Spielleitung, Spielleitungswissen in den Regeln, fremdes Wissen nach Herkunft), ist ausgeblendet.</p>
+    <div id="vorschau-auswahl" class="vorschau-auswahl"></div>
+    <p class="wechsel"><a href="#" id="vorschau-schliessen">Abbrechen</a></p>
+  </div>
+</dialog>
+
+
 <!-- ==========================================================
      4  DIE APP
      ========================================================== -->
@@ -172,6 +183,7 @@
     <div class="kopf-rechts">
       <span class="kopf-info" id="kopf-status"></span>
       <button type="button" class="knopf-klein" id="btn-gruppe-wechseln" title="Andere Runde wählen">Runden</button>
+      <button type="button" class="knopf-klein" id="btn-spielersicht" hidden title="Die App so sehen, wie die Spielenden sie sehen">Spielersicht</button>
       <button type="button" class="knopf-klein" id="btn-konto">Konto</button>
     </div>
   </header>
@@ -282,6 +294,17 @@
        normaler Fluss — kein Verrechnen von Pixelabständen nötig.
        ====================================================== -->
   <div class="bodenleisten">
+
+    <!-- SPIELERSICHT der SL (app.js, vorschauStarten). Unten fest,
+         damit der Weg zurück immer sichtbar ist, egal in welcher
+         Zone man gerade ist. -->
+    <div class="vorschau-leiste" id="vorschau-leiste" hidden>
+      <span class="vorschau-text">Spielersicht: <b id="vorschau-name"></b></span>
+      <div class="vorschau-knoepfe">
+        <button type="button" class="knopf-klein" id="vorschau-wechseln">Andere Figur</button>
+        <button type="button" class="knopf knopf-haupt" id="vorschau-ende">Zurück zur Spielleitung</button>
+      </div>
+    </div>
 
     <!-- SPEICHERLEISTE — erscheint nur, wenn es ungespeicherte
          Änderungen gibt. Nichts wird automatisch geschrieben. -->

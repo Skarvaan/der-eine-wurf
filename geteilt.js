@@ -175,7 +175,16 @@ export function starteGeteilt(gruppenId) {
   });
   merkeAbo(aboBeenden);
 
-  if (sitzung.istSL) {
+  if (sitzung.vorschau) {
+    // Spielersicht der SL: Die SL darf alles lesen, gezeigt wird
+    // aber nur, was die gewählte Person bekommen hat (in
+    // „Allgemein“ nichts). So sieht die SL genau deren Weltbuch.
+    const uid = sitzung.vorschau.uid;
+    wissenAbos = [Wissen.abonnieren(gid, (liste) => {
+      wissen = uid ? liste.filter(w => (w.empfaenger || []).includes(uid)) : [];
+      zeichnenSicher();
+    })];
+  } else if (sitzung.istSL) {
     wissenAbos = [
       Wissen.abonnieren(gid, (liste) => { wissen = liste; zeichnenSicher(); }),
       Charaktere.abonnieren(gid, (liste) => { figuren = liste; zeichnenSicher(); })
@@ -617,6 +626,9 @@ function bindeFormular() {
 
     const daten = { typ, titel, text, bild };
     if (typ === 'welt') daten.bereich = $('neu-bereich')?.value || 'Sonstiges';
+
+    // In der Spielersicht schreibt die SL nicht im Namen anderer
+    if (sitzung.vorschau) { status('In der Spielersicht wird nichts eingetragen.'); return; }
 
     $('btn-neu').disabled = true;
     try {

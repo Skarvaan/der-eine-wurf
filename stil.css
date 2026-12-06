@@ -47,6 +47,8 @@
   --genre-horror:    #a98ee0;
   --hausregel:       #7bc4a8;   /* Etikett „Hausregel“: grünlich, hebt sich von Messing und Genres ab */
   --weltbuch:        #9db8e8;   /* Weltbuch-Etikett und Verweis-Knöpfe: kühles Blau, wie Tinte */
+  --vorschau:        #c58be0;   /* Spielersicht der SL: violett, damit man nie vergisst, dass man nur zuschaut */
+  --vorschau-grund:  #241a2b;
 
   /* Ruhigere, leicht angehobene Flächen für die modernen Karten
      im Regelwerk (keine Nieten, nur weiche Kanten). */
@@ -1762,3 +1764,30 @@ button.wert-kachel:active { background: rgba(201,143,42,0.18); border-top-color:
   min-height: var(--tipp); display: flex; align-items: center; cursor: pointer;
   font-size: 13px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--weltbuch);
 }
+
+/* --- Spielersicht der SL (app.js, vorschauStarten) ---
+   Feste Leiste unten, in eigener Farbe: Wer gerade „als Spieler“
+   schaut, soll das nie übersehen und immer den Weg zurück haben. */
+.vorschau-leiste {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 12px;
+  margin: 0 10px 10px; padding: 10px 12px;
+  border: 1px solid var(--vorschau); border-radius: var(--radius);
+  background: var(--vorschau-grund); box-shadow: 0 6px 20px rgba(0,0,0,0.5);
+}
+.vorschau-leiste[hidden] { display: none; }
+.vorschau-text { min-width: 0; font-size: 14px; color: var(--vorschau); }
+.vorschau-text b { color: var(--text); }
+.vorschau-knoepfe { display: flex; gap: 8px; flex-wrap: wrap; }
+.vorschau-leiste .knopf { min-height: 40px; }
+#btn-spielersicht { border-color: var(--vorschau); color: var(--vorschau); }
+
+.vorschau-auswahl { display: grid; gap: 8px; }
+.vorschau-wahl {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
+  min-height: 56px; padding: 10px 14px; text-align: left;
+  border: 1px solid var(--linie); border-radius: 10px; background: var(--bg); color: var(--text);
+  font: inherit; cursor: pointer;
+}
+.vorschau-wahl b { font-size: 16px; }
+.vorschau-wahl span { font-size: 13px; color: var(--text-leise); }
+.vorschau-wahl:active, .vorschau-wahl:hover { border-color: var(--vorschau); }

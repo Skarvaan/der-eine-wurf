@@ -251,6 +251,20 @@ sonst `geteiltZeigen` in geteilt.js). Module melden Ziele und Texte mit
 daraus entstehen „Erwähnt in“ und die Auswahl im Fenster. Neue
 Textfelder bekommen den Knopf über `verlinkbar(feldHtml)`.
 
+## Spielersicht der SL (zum Testen)
+
+Knopf „Spielersicht“ in der Kopfleiste (nur echte SL). `sitzung.echteSL`
+= ist SL der Runde, `sitzung.istSL` = Oberfläche verhält sich wie SL,
+`sitzung.vorschau = { uid, name }` (uid null = „Allgemein“).
+`vorschauStarten()`/`vorschauBeenden()` in app.js beenden die Module
+und starten sie für die andere Rolle neu; `rolleAnzeigen()` setzt
+Zonenknöpfe, Kopfzeile und die violette Leiste unten. Weil die SL
+technisch alles lesen darf, filtern die Module in der Vorschau selbst:
+charakter.js zeigt Bogen und Notizbuch (nur lesen) der gewählten
+Person über `sichtUid()`, nie den Start-Bildschirm; geteilt.js zeigt
+nur deren Wissen und trägt nichts ein. Wer ein neues Modul baut, das
+nach `sitzung.nutzer.uid` filtert, muss die Vorschau mitdenken.
+
 ## SL ändert Charaktere (Spielleitung → Charaktere)
 
 Jede Karte zeigt „Gespielt von …“ (aus `gruppe.mitglieder[besitzer]`).

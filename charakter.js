@@ -87,6 +87,11 @@ let meiner = null;         // mein Charakter oder null
    Spielgrenzen und lässt LP und Stabilität in Ruhe. Gilt nur
    auf diesem Gerät und nur bis zum Neuladen. */
 let anpassen = false;
+
+/* Wessen Bogen wird gezeigt? Normalerweise der eigene. In der
+   Spielersicht der SL (sitzung.vorschau, siehe app.js) der Bogen
+   der gewählten Person, oder keiner („Allgemein“). */
+const sichtUid = () => sitzung.vorschau ? sitzung.vorschau.uid : sitzung.nutzer.uid;
 let aboBeenden = null;
 let zeichnenAusstehend = false;
 
@@ -240,16 +245,20 @@ export function starteCharakter(gruppenId) {
   werkstattId = null;
 
   aboBeenden = Charaktere.abonnieren(gid, (alle) => {
-    meiner = alle.find(c => c.besitzer === sitzung.nutzer.uid) || null;
+    meiner = sichtUid() ? (alle.find(c => c.besitzer === sichtUid()) || null) : null;
     zeichnenSicher();
   });
   merkeAbo(aboBeenden);
 
-  notizenAboBeenden = Notizbuch.abonnieren(gid, sitzung.nutzer.uid, (text) => {
-    notizenText = text;
-    zeichnenSicher();
-  });
-  merkeAbo(notizenAboBeenden);
+  // Die SL darf jedes Notizbuch lesen, in der Spielersicht also das
+  // der gewählten Person. In „Allgemein“ gibt es keins.
+  if (sichtUid()) {
+    notizenAboBeenden = Notizbuch.abonnieren(gid, sichtUid(), (text) => {
+      notizenText = text;
+      zeichnenSicher();
+    });
+    merkeAbo(notizenAboBeenden);
+  }
 
   ereignisseBinden();
 }
@@ -320,6 +329,18 @@ function zeichnen() {
       <div class="karte">
         <div class="karte-kopf"><h2>Charakter nicht gefunden</h2></div>
         <p class="hinweis-schild">Dieser Charakter liegt nicht mehr in deiner Werkstatt. Über „Runde“ oben rechts geht es zurück zur Übersicht.</p>
+      </div>`;
+    return;
+  }
+  // Spielersicht der SL: nie den Start-Bildschirm zeigen, der
+  // würde einen neuen Charakter auf den Namen der SL anlegen.
+  if (!meiner && sitzung.vorschau) {
+    behaelter.innerHTML = `
+      <div class="karte">
+        <div class="karte-kopf"><h2>${sitzung.vorschau.uid ? 'Noch kein Charakter' : 'Kein eigener Charakter'}</h2></div>
+        <p class="hinweis-schild">${sitzung.vorschau.uid
+          ? 'Diese Person hat in der Runde noch keinen Charakter angelegt. Sie sieht hier gerade den Start: einen neuen Charakter bauen oder einen aus ihrer Werkstatt übernehmen.'
+          : 'In der allgemeinen Spielersicht gibt es keinen eigenen Bogen. Unten über „Andere Figur“ eine Figur wählen, um ihren Bogen so zu sehen, wie die Person ihn sieht.'}</p>
       </div>`;
     return;
   }
@@ -826,8 +847,8 @@ function zeichneSpielbogen(behaelter) {
         <div class="karte-kopf"><h2>Notizbuch</h2>
           <span class="hinweis">Nur du und deine Spielleitung sehen das. Verdächtige, Gedächtnisstützen, was dein Charakter denkt.</span></div>
         <div class="notizbuch-umriss">
-          <textarea class="notizbuch-feld" data-notizbuch rows="8"
-            placeholder="Verdacht: der Hausmeister hat gelogen …">${sicher(notizenText)}</textarea>
+          <textarea class="notizbuch-feld" data-notizbuch rows="8" ${sitzung.vorschau ? 'readonly' : ''}
+            placeholder="${sitzung.vorschau ? 'Noch nichts notiert.' : 'Verdacht: der Hausmeister hat gelogen …'}">${sicher(notizenText)}</textarea>
         </div>
       </div>`}
 
@@ -900,6 +921,9 @@ function zeichneSpielbogen(behaelter) {
 function bindeNotizbuch(behaelter) {
   const feld = behaelter.querySelector('[data-notizbuch]');
   if (!feld) return;
+  // In der Spielersicht nur lesen: Das Notizbuch darf laut
+  // firestore.rules ohnehin nur die Person selbst schreiben.
+  if (sitzung.vorschau) return;
   feld.addEventListener('input', () => {
     notizenText = feld.value;
     notizenGeaendert();

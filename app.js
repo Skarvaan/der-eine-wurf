@@ -16,7 +16,7 @@
      sl.js          Zone „Spielleitung“
    ============================================================ */
 
-import { Auth, Gruppen, Werkstatt, Einladungen } from './speicher.js';
+import { Auth, Gruppen, Werkstatt, Einladungen, Charaktere } from './speicher.js';
 import { REGELN } from './daten/regeln.js';
 import { regelUebersichtHtml, karteHtml } from './daten/regeln-render.js';
 import { hausregelnAlsRegeln, hausregelKnopfZeichnen, hausregelFormularZeigen, hausregelLoeschen } from './hausregeln.js';
@@ -219,7 +219,10 @@ function speicherleisteAufbauen() {
 export const sitzung = {
   nutzer: null,     // Firebase-Nutzer
   gruppe: null,     // { id, name, slUid, mitglieder, freigaben, ... }
-  istSL: false,
+  istSL: false,     // verhält sich die Oberfläche gerade wie die SL?
+  echteSL: false,   // IST man die SL dieser Runde (auch in der Spielersicht)
+  vorschau: null,   // Spielersicht der SL: { uid, name } oder null
+                    // uid null heißt „Allgemein“ (ohne eigene Figur)
   werkstatt: false  // true, solange ein Charakter OHNE Runde offen ist
 };
 
@@ -555,6 +558,10 @@ function werkstattOeffnen(charakterId) {
   sitzung.istSL = false;
   sitzung.werkstatt = true;
 
+  sitzung.vorschau = null;
+  sitzung.echteSL = false;
+  $('vorschau-leiste').hidden = true;
+  $('btn-spielersicht').hidden = true;
   $('kopf-info').textContent = 'Werkstatt · ohne Runde';
   $('zone-knopf-sl').hidden = true;
   $('zone-knopf-tisch').hidden = true;
@@ -627,16 +634,12 @@ function gruppeOeffnen(gid) {
     sitzung.gruppe = gruppe;
     sitzung.werkstatt = false;
     $('zone-knopf-geteilt').hidden = false;
-    sitzung.istSL = gruppe.slUid === sitzung.nutzer.uid;
+    sitzung.echteSL = gruppe.slUid === sitzung.nutzer.uid;
+    if (!sitzung.echteSL) sitzung.vorschau = null;
+    // In der Spielersicht verhält sich alles wie bei Spielenden
+    sitzung.istSL = sitzung.echteSL && !sitzung.vorschau;
 
-    $('kopf-info').textContent =
-      `${gruppe.name} · ${sitzung.istSL ? 'Spielleitung' : (gruppe.mitglieder?.[sitzung.nutzer.uid]?.name || 'Spieler')}`;
-    $('zone-knopf-sl').hidden = !sitzung.istSL;
-    /* Die SL spielt in ihrer Runde keinen eigenen Charakter. Statt
-       „Mein Charakter“ bekommt sie den Spieltisch mit NSC, Gruppe
-       und Spickzettel (spieltisch.js). */
-    $('zone-knopf-tisch').hidden = !sitzung.istSL;
-    $('zone-knopf-spieler').hidden = sitzung.istSL;
+    rolleAnzeigen();
     ansageZeigen(gruppe.ansage);
 
     // Die Zone "Regeln" blendet Spielleitungswissen für Spieler
@@ -662,6 +665,134 @@ function gruppeOeffnen(gid) {
   }));
 }
 
+/** Kopfzeile, Zonenknöpfe und Spielersicht-Leiste passend zur
+    Rolle. Läuft bei jeder Änderung am Gruppendokument und beim
+    Umschalten der Spielersicht. */
+function rolleAnzeigen() {
+  const g = sitzung.gruppe;
+  if (!g) return;
+  $('kopf-info').textContent = sitzung.vorschau
+    ? `${g.name} · Spielersicht`
+    : `${g.name} · ${sitzung.istSL ? 'Spielleitung' : (g.mitglieder?.[sitzung.nutzer.uid]?.name || 'Spieler')}`;
+  $('zone-knopf-sl').hidden = !sitzung.istSL;
+  /* Die SL spielt in ihrer Runde keinen eigenen Charakter. Statt
+     „Mein Charakter“ bekommt sie den Spieltisch mit NSC, Gruppe
+     und Spickzettel (spieltisch.js). */
+  $('zone-knopf-tisch').hidden = !sitzung.istSL;
+  $('zone-knopf-spieler').hidden = sitzung.istSL;
+  $('btn-spielersicht').hidden = !sitzung.echteSL || !!sitzung.vorschau;
+  $('vorschau-leiste').hidden = !sitzung.vorschau;
+  if (sitzung.vorschau) $('vorschau-name').textContent = sitzung.vorschau.name;
+}
+
+/* ============================================================
+   SPIELERSICHT DER SL
+   ============================================================
+   Damit die SL testen kann, was die Spielenden sehen. Technisch
+   bleibt sie die SL (Firebase lässt sie weiter alles lesen), die
+   Oberfläche benimmt sich aber wie bei Spielenden: istSL = false,
+   die Module starten neu wie für Spieler. Was eine Spielerin NICHT
+   lesen dürfte, filtern die Module in der Vorschau selbst heraus
+   (fremdes Wissen nach Herkunft, Spielleitungswissen in den
+   Regeln). Spieltisch und Spielleitung laufen gar nicht.
+
+   Mit Figur: „Mein Charakter“ zeigt deren Bogen und Notizbuch
+   (nur lesen), das Weltbuch deren Wissen. „Allgemein“: kein Bogen,
+   kein Wissen, also das, was alle sehen.
+
+   Änderungen am Bogen werden in der Vorschau WIRKLICH gespeichert
+   (die SL darf Charaktere ändern). Einträge in „Gemeinsam“ und das
+   Notizbuch sind gesperrt, sie würden sonst unter dem Namen der SL
+   bzw. gar nicht gespeichert.
+   ============================================================ */
+
+/** Fragt bei offenen Änderungen nach, bevor alles neu startet */
+async function offenesKlaeren() {
+  if (!hatOffeneAenderungen()) return true;
+  if (confirm('Es gibt ungespeicherte Änderungen. Vorher speichern?')) {
+    await alleSpeichern();
+    return true;
+  }
+  offeneSpeicherungen.clear();
+  speicherleisteZeichnen();
+  return true;
+}
+
+async function vorschauStarten(uid, name) {
+  if (!sitzung.echteSL || !sitzung.gruppe) return;
+  await offenesKlaeren();
+  const gid = sitzung.gruppe.id;
+  beendeCharakter(); beendeGeteilt(); beendeSL(); beendeSpieltisch();
+  sitzung.vorschau = { uid, name };
+  sitzung.istSL = false;
+  rolleAnzeigen();
+  regelnZeichnen($('regel-suche')?.value || '');
+  hausregelBereichZeichnen();
+  starteCharakter(gid);
+  starteGeteilt(gid);
+  zoneWaehlen('zone-spieler');
+  status(`Spielersicht: ${name}`);
+}
+
+async function vorschauBeenden() {
+  if (!sitzung.vorschau || !sitzung.gruppe) return;
+  await offenesKlaeren();
+  const gid = sitzung.gruppe.id;
+  beendeCharakter(); beendeGeteilt();
+  sitzung.vorschau = null;
+  sitzung.istSL = sitzung.echteSL;
+  rolleAnzeigen();
+  regelnZeichnen($('regel-suche')?.value || '');
+  hausregelBereichZeichnen();
+  starteSpieltisch(gid);
+  starteSL(gid);
+  starteGeteilt(gid);
+  zoneWaehlen('zone-tisch');
+  status('Zurück in der Spielleitung');
+}
+
+/** Auswahl: „Allgemein“ oder eine Figur am Tisch. Die Namen der
+    Figuren kommen einmalig aus den Charakteren der Runde. */
+function vorschauAuswahlOeffnen() {
+  const g = sitzung.gruppe;
+  if (!g) return;
+  const ziel = $('vorschau-auswahl');
+  const zeichnenMit = (figuren) => {
+    const spieler = Object.entries(g.mitglieder || {})
+      .filter(([uid, m]) => uid !== g.slUid && m.rolle !== 'sl')
+      .map(([uid, m]) => ({ uid, person: m.name || 'Unbekannt', figur: figuren.find(f => f.besitzer === uid)?.name || '' }))
+      .sort((a, b) => (a.figur || a.person).localeCompare(b.figur || b.person, 'de'));
+    ziel.innerHTML = `
+      <button type="button" class="vorschau-wahl" data-vorschau-uid="">
+        <b>Allgemein</b><span>Was alle Spielenden sehen, ohne eigene Figur</span></button>
+      ${spieler.map(s => `
+      <button type="button" class="vorschau-wahl" data-vorschau-uid="${sicher(s.uid)}" data-vorschau-name="${sicher(s.figur || s.person)}">
+        <b>${sicher(s.figur || 'Noch ohne Charakter')}</b><span>gespielt von ${sicher(s.person)}</span></button>`).join('')}
+      ${spieler.length ? '' : '<p class="leise">Noch keine Spielenden in der Runde.</p>'}`;
+    // Achtung: data-vorschau-uid landet als dataset.vorschauUid
+    ziel.querySelectorAll('[data-vorschau-uid]').forEach(k => k.addEventListener('click', () => {
+      $('vorschau-dialog').close();
+      const uid = k.dataset.vorschauUid || null;
+      vorschauStarten(uid, uid ? (k.dataset.vorschauName || 'Figur') : 'Allgemein');
+    }));
+  };
+  zeichnenMit([]);
+  // Einmal lesen und das Abo gleich wieder schließen
+  let ende = null;
+  ende = Charaktere.abonnieren(g.id, (liste) => {
+    zeichnenMit(liste);
+    setTimeout(() => ende && ende(), 0);
+  });
+  $('vorschau-dialog').showModal();
+}
+
+function vorschauAufbauen() {
+  $('btn-spielersicht').addEventListener('click', vorschauAuswahlOeffnen);
+  $('vorschau-wechseln').addEventListener('click', vorschauAuswahlOeffnen);
+  $('vorschau-ende').addEventListener('click', vorschauBeenden);
+  $('vorschau-schliessen').addEventListener('click', (e) => { e.preventDefault(); $('vorschau-dialog').close(); });
+}
+
 async function zurZurGruppenwahl() {
   // Offenes zuerst wegschreiben, sonst geht es verloren
   if (hatOffeneAenderungen() && confirm('Es gibt ungespeicherte Änderungen. Vorher speichern?')) {
@@ -675,6 +806,9 @@ async function zurZurGruppenwahl() {
   beendeCharakter(); beendeGeteilt(); beendeSL(); beendeSpieltisch();
   sitzung.gruppe = null;
   sitzung.istSL = false;
+  sitzung.echteSL = false;
+  sitzung.vorschau = null;
+  $('vorschau-leiste').hidden = true;
   sitzung.werkstatt = false;
   localStorage.removeItem('dew:letzteGruppe');
   zeigeSchirm('schirm-gruppen');
@@ -1015,6 +1149,7 @@ speicherleisteAufbauen();
 gruppenSchirmKnoepfe();
 zonenAufbauen();
 kontoAufbauen();
+vorschauAufbauen();
 regelnAufbauen();
 wuerfelleisteAufbauen();
 wuerfelSchalterAufbauen();
