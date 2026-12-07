@@ -532,12 +532,29 @@ export const REGELN = [
       { titel: 'Fern', text: 'Rufweite' }
     ],
     punkte: [
-      { icon: 'blitz', titel: 'Initiative', text: 'Zu Beginn würfelt jeder einmal W20 + Wahrnehmung. Wer höher hat, ist früher dran. Alle Gegner würfeln zusammen einmal.' },
+      { icon: 'blitz', titel: 'Initiative', text: 'Zu Beginn würfelt jede Figur einmal W20 + Wahrnehmung. Die SL würfelt einmal für alle Gegner zusammen. Wer höher hat, ist früher dran. Bei Gleichstand sind die Spielenden zuerst dran. Wie eine Runde abläuft, steht unter „Ablauf einer Kampfrunde“.' },
       { icon: 'pfeil', titel: 'Bewegen', text: 'Pro Runde kommst du eine Entfernung weiter und kannst trotzdem etwas tun. Willst du zwei weiter, kannst du in der Runde nichts anderes machen.' },
       { icon: 'kampf', titel: 'Weglaufen', text: 'Wer aus einem Handgemenge wegläuft, bekommt einen Schlag hinterher. Außer er tut in dieser Runde sonst nichts.' }
     ],
     beispiele: [
       { genre: 'wesen', text: 'Der Werwolf steht direkt neben der Hexe, du bist am anderen Ende des Raums. Du rennst los und wirfst dich zwischen die beiden. Angreifen kannst du in dieser Runde nicht mehr, dafür treffen die Krallen jetzt dich statt sie.' }
+    ]
+  },
+  {
+    gruppe: 'Kampf',
+    titel: 'Ablauf einer Kampfrunde',
+    schlagworte: 'runde reihenfolge initiative zug abwarten verzögern gleichzeitig gegner dran ablauf kampf',
+    kurz: 'Jede Figur ist einmal pro Runde dran, der Reihe nach. Die Gegner sind alle zusammen an einer Stelle in dieser Reihe dran.',
+    schritte: [
+      { titel: 'Initiative, einmal am Anfang', text: 'Jede Figur würfelt W20 + Wahrnehmung. Die SL würfelt einen W20 für alle Gegner zusammen. Diese Reihenfolge gilt für den ganzen Kampf.' },
+      { titel: 'Wer dran ist', text: 'Du kannst dich eine Entfernung bewegen und eine Aktion machen: angreifen, abwehren, ein Manöver, helfen oder etwas ganz anderes. Kurz rufen oder reden geht nebenbei.' },
+      { titel: 'Abwarten', text: 'Du darfst deinen Zug aufheben und später in der Runde handeln, zum Beispiel direkt nach einer Freundin, damit ihr zusammen zuschlagt. Ab dann bist du an dieser neuen Stelle dran.' },
+      { titel: 'Die Gegner sind dran', text: 'Alle Gegner handeln an ihrer gemeinsamen Stelle, einer nach dem anderen. Die SL würfelt ihre Angriffe gegen eure Verteidigung. Ihr müsst dafür nichts würfeln.' },
+      { titel: 'Nächste Runde', text: 'Wieder von oben in derselben Reihenfolge. Der Kampf ist vorbei, wenn eine Seite flieht, aufgibt oder nicht mehr kann.' }
+    ],
+    merke: 'Nicht jeder Kampf endet mit Toten. Gegner fliehen, ergeben sich oder lassen mit sich reden, sobald es schlecht für sie aussieht. Wer redet, statt zuzuschlagen, nutzt einfach seine Aktion dafür.',
+    beispiele: [
+      { genre: 'fantasy', text: 'Goblins brechen aus dem Gebüsch. Initiative: Mara würfelt 17, die Goblins 11, Tomas 8. Mara ist zuerst dran und schießt. Tomas will lieber mit ihr zusammen angreifen und wartet ab. Die Goblins stürmen, einer erwischt Mara am Arm. Jetzt nimmt Tomas seinen Zug, rennt los und reißt den Goblin von ihr weg. Ab der nächsten Runde ist Tomas direkt nach Mara dran.' }
     ]
   },
   {
@@ -558,20 +575,48 @@ export const REGELN = [
   },
   {
     gruppe: 'Kampf',
-    titel: 'Waffen und Rüstung',
-    schlagworte: 'waffen schaden rüstung deckung kritisch nachladen schwer leicht mittel',
+    titel: 'Angriffsmöglichkeiten',
+    schlagworte: 'angriff manöver umstoßen entwaffnen festhalten blenden zurückdrängen zielen schießen werfen schlagen ideen',
+    kurz: 'Ein Angriff muss kein einfacher Schlag sein. Alles hier ist eine Aktion und wird wie ein Angriff gewürfelt, gegen die Verteidigung des Ziels.',
     tabelle: {
-      kopf: ['Waffe', 'Schaden'],
+      kopf: ['Was du tust', 'Würfeln', 'Was passiert'],
       zeilen: [
-        ['Leicht: Messer, kleine Pistole, Faust', '1W6'],
-        ['Mittel: Schwert, Revolver, Axt', '1W8'],
-        ['Schwer: großes Schwert, Gewehr, Hammer', '1W10']
+        ['Schlagen oder stechen', 'Körper oder Geschick + Nahkampf', 'Schaden der Waffe'],
+        ['Schießen oder werfen', 'Geschick + Fernkampf', 'Schaden der Waffe. Direkt in Armlänge mit Nachteil.'],
+        ['Zielen', 'kein Wurf', 'Diese Runde nichts weiter, dein nächster Schuss hat Vorteil.'],
+        ['Umstoßen', 'Körper + Athletik', 'Das Ziel liegt am Boden. Angriffe gegen es haben Vorteil, bis es aufsteht (kostet seine Bewegung).'],
+        ['Entwaffnen', 'Geschick + Nahkampf', 'Die Waffe fliegt eine Entfernung weit weg.'],
+        ['Festhalten', 'Körper + Athletik', 'Das Ziel kann sich nicht bewegen. Losreißen kostet seine Aktion: beide würfeln gegeneinander.'],
+        ['Blenden', 'Geschick + Fingerfertigkeit', 'Sand, Licht, Mantel übers Gesicht. Das Ziel hat bis zu seinem nächsten Zug Nachteil.'],
+        ['Zurückdrängen', 'Körper + Nahkampf', 'Das Ziel muss eine Entfernung zurück. Steht dort eine Kante oder ein Feuer, wird es gefährlich.'],
+        ['Elementarwaffe', 'je nach Waffe', 'Schaden der Waffe und eine Folge (siehe „Elementarschaden“).']
       ]
     },
     punkte: [
-      { icon: 'gewicht', titel: 'Schwere Waffen', text: 'Nachteil in engen Räumen und beim Schleichen.' },
+      { icon: 'waage', titel: 'Erfolg mit Preis', text: 'Liegst du 1 bis 4 unter der Verteidigung, gelingt das Manöver trotzdem. Dafür verlierst du deine Waffe, stehst ungünstig oder fängst dir einen Schlag ein.' },
+      { icon: 'idee',  titel: 'Eigene Ideen', text: 'Alles, was nicht in der Liste steht, geht auch. Sag, was du tun willst. Die SL sagt, was du würfelst.' }
+    ],
+    beispiele: [
+      { genre: 'fantasy', text: 'Der Ork versperrt die Hängebrücke, und er ist viel zu stark für einen ehrlichen Kampf. Die Zwergin rammt ihm die Schulter in den Bauch: Zurückdrängen, Körper + Nahkampf. Sie trifft. Der Ork stolpert eine Entfernung zurück, genau dorthin, wo die Bretter fehlen. Am Tisch schreien alle gleichzeitig.' }
+    ]
+  },
+  {
+    gruppe: 'Kampf',
+    titel: 'Waffen und Rüstung',
+    schlagworte: 'waffen schaden rüstung deckung kritisch nachladen schwer leicht mittel',
+    kurz: 'Es gibt nur drei Arten von Waffen. Welche genau, ist Geschmack und Welt: Ein Säbel und eine Axt machen denselben Schaden.',
+    tabelle: {
+      kopf: ['Waffe', 'Schaden'],
+      zeilen: [
+        ['Leicht: Faust, Messer, Dolch, Schlagring, Wurfmesser, Taschenpistole, Schleuder', '1W6'],
+        ['Mittel: Schwert, Säbel, Axt, Streitkolben, Speer, Revolver, Armbrust, Bogen', '1W8'],
+        ['Schwer: Zweihänder, Hellebarde, Kriegshammer, Dampfhammer, Gewehr, Schrotflinte', '1W10']
+      ]
+    },
+    punkte: [
+      { icon: 'gewicht', titel: 'Schwere Waffen', text: 'Brauchen beide Hände. Nachteil in engen Räumen und beim Schleichen.' },
       { icon: 'uhr',     titel: 'Nachladen', text: 'Waffen mit nur einem Schuss brauchen eine ganze Runde zum Nachladen.' },
-      { icon: 'schild',  titel: 'Rüstung', text: 'Zieht von jedem Treffer etwas ab: leicht 1, mittel 2, schwer 3. Schwere Rüstung gibt Nachteil beim Schleichen und Klettern.' },
+      { icon: 'schild',  titel: 'Rüstung', text: 'Zieht von jedem Treffer etwas ab: leicht 1, mittel 2, schwer 3. Mehr dazu unter „Rüstungen“.' },
       { icon: 'mauer',   titel: 'Deckung', text: 'Wer auf jemanden hinter einer Deckung schießt, hat Nachteil.' },
       { icon: 'stern',   titel: 'Natürliche 20', text: 'Höchster Schaden der Waffe, und der Gegner fällt um, verliert die Waffe oder fliegt zurück.' },
       { icon: 'blitz',   titel: 'Natürliche 1', text: 'Daneben, und es passiert etwas Ungünstiges.' }
@@ -579,6 +624,53 @@ export const REGELN = [
   },
   {
     gruppe: 'Kampf',
+    titel: 'Rüstungen',
+    schlagworte: 'rüstung panzer schild schutz leder kette platte',
+    kurz: 'Rüstung zieht von jedem Treffer Schaden ab. Dafür ist sie schwer, laut oder auffällig.',
+    tabelle: {
+      kopf: ['Rüstung', 'Zieht ab'],
+      zeilen: [
+        ['Leicht: Lederjacke, gepolsterter Mantel, Fliegerjacke, Lederschürze mit Blech', '1'],
+        ['Mittel: Kettenhemd, Lederpanzer mit Platten, Uniform mit Brustplatte', '2'],
+        ['Schwer: Plattenrüstung, Kesselpanzer, Dampfrüstung', '3']
+      ]
+    },
+    punkte: [
+      { icon: 'gewicht', titel: 'Schwere Rüstung', text: 'Nachteil beim Schleichen, Klettern und Schwimmen.' },
+      { icon: 'schild',  titel: 'Schild', text: 'Zählt wie eine Stufe mehr Rüstung, braucht aber eine Hand.' },
+      { icon: 'blitz',   titel: 'Was nicht hilft', text: 'Gegen Feuer, Gift und Stürze hilft Rüstung nicht. Gegen Elektro schützt Metall nicht.' }
+    ]
+  },
+  {
+    gruppe: 'Kampf',
+    titel: 'Elementarschaden',
+    schlagworte: 'element feuer elektro strom blitz dampf kälte frost säure gift licht druck ladung empfindlich resistent magie waffe',
+    kurz: 'Manche Waffen und Erfindungen brennen, schocken, frieren oder ätzen. Sie machen den normalen Schaden ihrer Art und haben dazu eine Folge.',
+    tabelle: {
+      kopf: ['Art', 'Woher', 'Folge'],
+      zeilen: [
+        ['Feuer', 'Brandflasche, Flammenwerfer, Fackel', 'Das Ziel brennt: zu Beginn seines nächsten Zuges noch einmal 1W6. Löschen kostet eine Aktion.'],
+        ['Elektro', 'Funkenstab, Blitzhandschuh, Spannungsrohr', 'Das Ziel hat bei seiner nächsten Aktion Nachteil. Metallrüstung schützt nicht, Maschinen setzen eine Runde aus.'],
+        ['Dampf', 'Dampflanze, geplatzte Leitung', 'Kein Ziel, sondern ein Ort: Alle in Nah sehen bis zum nächsten Zug fast nichts (Nachteil auf Angriffe).'],
+        ['Kälte', 'Frostphiole, Flüssigluft', 'Das Ziel kann sich in seinem nächsten Zug nicht bewegen.'],
+        ['Säure', 'Ätzspritze, Säurephiole', 'Die Rüstung des Ziels zieht 1 weniger ab, bis sie repariert ist.'],
+        ['Gift', 'Klingengift, Giftnadel', 'Körper + Widerstand gegen 15. Misslingt es, kommt in der nächsten Runde derselbe Schaden noch einmal.'],
+        ['Licht', 'Blitzpulver, Magnesiumlampe', 'Kein Schaden. Alle in Nah sind geblendet: Nachteil bis zum Ende ihres nächsten Zuges.'],
+        ['Druck', 'Gebläsekanone, Sprengsatz', 'Das Ziel fliegt eine Entfernung weit weg und liegt am Boden.']
+      ]
+    },
+    punkte: [
+      { icon: 'uhr',   titel: 'Ladung', text: 'Solche Waffen haben nicht unbegrenzt Ladung. Bei einer natürlichen 1 oder einem Erfolg mit Preis sind sie leer, bis jemand sie in Ruhe nachlädt.' },
+      { icon: 'waage', titel: 'Empfindlich oder geschützt', text: 'Ist ein Gegner gegen etwas empfindlich, nimmt er doppelten Schaden. Ist er geschützt, nur die Hälfte. Das ist dann seine eine Besonderheit.' },
+      { icon: 'funke', titel: 'Magie', text: 'In Fantasy-Runden machen Feuerstab und Frostzauber dasselbe. Die Folge bleibt gleich, nur die Herkunft ändert sich.' }
+    ],
+    beispiele: [
+      { genre: 'steampunk', text: 'Der Wachautomat stampft durch die Fabrikhalle, Kugeln prallen an ihm ab. Lotte zieht den Funkenstab, den sie einem Wachmann abgenommen hat. Treffer: 1W8 Schaden, und der Automat setzt eine Runde aus. Sie hat genau diese Runde, um an ihm vorbei zur Tür zu kommen. Dann zischt der Stab und ist leer.' }
+    ]
+  },
+  {
+    gruppe: 'Kampf',
+    nurSL: true,
     titel: 'Gegner',
     schlagworte: 'gegner monster werte statist stark monströs nsc',
     kurz: 'Vier Stufen reichen für jeden Gegner, vom Taschendieb bis zum Drachen.',
@@ -591,10 +683,90 @@ export const REGELN = [
         ['Monster',  '17', '+9', '2W6',  '40, ist zweimal pro Runde dran']
       ]
     },
-    merke: 'Jeder Gegner bekommt höchstens eine Besonderheit, in einem Satz.',
+    punkte: [
+      { icon: 'blitz', titel: 'Initiative', text: 'Ein W20 ohne Bonus für alle Gegner zusammen.' },
+      { icon: 'gruppe', titel: 'Viele Gegner', text: 'Ab fünf gleichen Gegnern Trupps bilden, siehe „Viele Gegner auf einmal“.' },
+      { icon: 'pfeil', titel: 'Aufgeben', text: 'Unter der Hälfte der LP fliehen oder ergeben sich die meisten Gegner. Nur Monster und Besessene kämpfen bis zum Ende.' }
+    ],
+    merke: 'Jeder Gegner bekommt höchstens eine Besonderheit, in einem Satz. Diese Werte sind Wissen der SL. Am Tisch wird nur beschrieben, was die Figuren sehen.',
     beispiele: [
       { genre: 'fantasy', text: 'Ein Troll unter der Brücke: Stark. Besonderheit: „Wunden heilen sofort, außer sie kommen von Feuer." Mehr muss die SL nicht aufschreiben. Den Rest erledigt die Gruppe, die verzweifelt nach einer Fackel sucht.' }
     ]
+  },
+
+  {
+    gruppe: 'Kampf',
+    nurSL: true,
+    titel: 'Viele Gegner auf einmal',
+    schlagworte: 'viele gegner trupp horde gruppe schwarm zehn masse kampf schnell spielleitung',
+    kurz: 'Bis zu vier Gegner handeln einzeln. Bei mehr gleichen Gegnern fasst die SL sie zu Trupps zusammen. Ein Trupp ist ein einziger Gegner eine Stufe höher. Das hält den Kampf schnell und trotzdem gefährlich.',
+    punkte: [
+      { icon: 'eins',   titel: 'Bis vier: einzeln', text: 'Alle sind an ihrer gemeinsamen Stelle der Reihenfolge dran. Die SL würfelt für jeden einen Angriff, nacheinander.' },
+      { icon: 'gruppe', titel: 'Ab fünf: Trupps', text: 'Drei bis fünf gleiche Gegner bilden einen Trupp. Aus Schwachen wird ein Trupp der Stufe Normal, aus Normalen einer der Stufe Stark, aus Starken einer der Stufe Monster.' },
+      { icon: 'kampf',  titel: 'Ein Angriff pro Trupp', text: 'Ein Trupp greift einmal pro Runde an, mit den Werten seiner neuen Stufe. Wer darin gerade zuschlägt, beschreibt die SL.' },
+      { icon: 'herz',   titel: 'Schaden am Trupp', text: 'Der Trupp hat die LP seiner neuen Stufe. Wird er getroffen, fällt, flieht oder ergibt sich einer daraus. Unter der Hälfte der LP rennt meist der Rest. Bei 0 LP ist der Trupp zerschlagen.' },
+      { icon: 'funke',  titel: 'Flächen treffen alle', text: 'Dampf, Feuer, ein umgeworfenes Regal oder ein Zauber auf Nah treffen den ganzen Trupp auf einmal. Genau dafür sind solche Ideen da.' }
+    ],
+    tabelle: {
+      kopf: ['Gegner', 'So spielt die SL sie'],
+      zeilen: [
+        ['4 Schläger (Normal)', 'einzeln: 4 Angriffe pro Runde, je VT 13, +5, 1W8, 15 LP'],
+        ['10 Hafenratten (Schwach)', '2 Trupps zu je 5, jeder Stufe Normal: VT 13, +5, 1W8, 15 LP'],
+        ['10 Wachen (Normal)', '3 Trupps (4, 3, 3), jeder Stufe Stark: VT 15, +7, 1W10, 25 LP'],
+        ['6 Untote Ritter (Stark)', '2 Trupps zu je 3, jeder Stufe Monster: VT 17, +9, 2W6, 40 LP, zweimal pro Runde dran']
+      ]
+    },
+    merke: 'Faustregel: Pro Runde sollen die Gegner etwa so oft angreifen, wie die Gruppe Figuren hat. Mehr ist schnell tödlich und zäh. Lieber Nachschub in Runde drei als alle auf einmal.'
+  },
+  {
+    gruppe: 'Kampf',
+    nurSL: true,
+    titel: 'Zauber von Gegnern',
+    schlagworte: 'zauber gegner magie fluch spruch gabe hexe magier schrift gegenwurf rettungswurf spielleitung',
+    kurz: 'Ein Zauber ist die eine Besonderheit eines Gegners. Er kündigt sich an, und wer getroffen wird, darf sich wehren.',
+    schritte: [
+      { titel: 'Ankündigen', text: 'In einem Zug passiert etwas Sichtbares: Die Luft knistert, Worte in einer fremden Sprache, Ruß sammelt sich in einer Hand. Die Gruppe kann reagieren.' },
+      { titel: 'Unterbrechen', text: 'Wer den Zaubernden vorher trifft oder ein Manöver gegen ihn schafft, bricht den Zauber ab.' },
+      { titel: 'Wirken', text: 'Im nächsten Zug des Gegners. Kein Angriffswurf.' },
+      { titel: 'Gegenwurf', text: 'Jedes Ziel würfelt Attribut + Fertigkeit gegen 15, bei starken Gegnern und Monstern gegen 20. Welche Probe, steht beim Zauber. Gelingt sie, passiert nichts oder nur die Hälfte.' }
+    ],
+    tabelle: {
+      kopf: ['Zauber', 'Gegenwurf', 'Wenn er misslingt'],
+      zeilen: [
+        ['Feuerstoß', 'Geschick + Athletik', '2W6 Feuer für alle in Nah'],
+        ['Blitzkette', 'Geschick + Athletik', '1W8 Elektro für bis zu drei Ziele'],
+        ['Frostgriff', 'Körper + Widerstand', 'zwei Runden keine Bewegung'],
+        ['Fluch der Schwere', 'Körper + Widerstand', 'Nachteil auf alles mit Geschick bis Szenenende'],
+        ['Befehlswort', 'Wille + Widerstand', 'eine Runde dem Befehl folgen. Wie, spielt die Figur selbst. Nie gegen sich selbst.'],
+        ['Grauen', 'Wille + Widerstand', 'Schreckwurf: 1W6 Stabilität'],
+        ['Schattenschleier', 'Wahrnehmung + Ermittlung', 'der Zaubernde ist kaum zu sehen, Angriffe gegen ihn mit Nachteil'],
+        ['Wunden schließen', 'kein Gegenwurf', 'ein Verbündeter bekommt 2W6 LP zurück'],
+        ['Ruf', 'kein Gegenwurf', 'in zwei Runden kommt Verstärkung']
+      ]
+    },
+    merke: 'Auch Gegner zahlen für Magie. Nach einem großen Zauber hat der Zaubernde eine Runde Nachteil oder verliert LP. Das gibt der Gruppe ihr Fenster.',
+    beispiele: [
+      { genre: 'horror', text: 'Die Frau im Brautkleid hebt die Hand, und alle Kerzen im Saal werden blau. Die SL sagt nur: „Etwas sammelt sich um sie.“ Der Butler versteht und wirft ihr den Kerzenleuchter entgegen. Treffer. Das Blau erlischt, der Zauber ist gebrochen, und zum ersten Mal sieht sie wütend aus.' }
+    ]
+  },
+  {
+    gruppe: 'Kampf',
+    nurSL: true,
+    titel: 'Ein Kampf von Anfang bis Ende',
+    schlagworte: 'beispiel kampf beispielkampf ablauf runde trupp zahlen spielleitung',
+    kurz: 'Ein ganzer Kampf mit allen Zahlen, so wie er am Tisch läuft: vier Figuren gegen einen Schmuggler und zehn Hafenratten in einer Lagerhalle.',
+    schritte: [
+      { titel: 'Die Lage', text: 'Gegner: der Schmuggler Brack (Stark: VT 15, +7, 1W10, 25 LP, Besonderheit: kann Blitze rufen) und zehn Hafenratten (Schwach). Die SL macht aus den Ratten zwei Trupps zu je fünf, jeder Stufe Normal: VT 13, +5, 1W8, 15 LP.' },
+      { titel: 'Initiative', text: 'Greta würfelt 18, Ilka 14, Bo 9, Fenn 6. Die SL würfelt einmal für alle Gegner: 11. Reihenfolge: Greta, Ilka, Gegner, Bo, Fenn. Fenn sagt gleich, dass er abwarten will.' },
+      { titel: 'Runde 1: Greta', text: 'Sie schießt auf Brack: W20 + Geschick 4 + Fernkampf 2, sie würfelt 13, also 19 gegen VT 15. Treffer. Revolver 1W8: 6. Brack hat noch 19 LP.' },
+      { titel: 'Runde 1: Ilka', text: 'Sie dreht das Ventil der Dampfleitung über Trupp A auf: Geschick + Technik gegen 15, sie hat 16. Die SL gibt dem ganzen Trupp 1W6 Verbrühung: 4. Trupp A hat 11 LP, ein Rattenkerl springt schreiend ins Hafenbecken. Bis zu seinem nächsten Zug sieht im Dampf niemand etwas.' },
+      { titel: 'Runde 1: Die Gegner', text: 'Trupp A greift im Dampf mit Nachteil an und verfehlt. Trupp B greift Bo an: 8 + 5 = 13 gegen Bos VT 12, Treffer, 1W8 = 5, Lederjacke zieht 1 ab: 4 Schaden. Brack zaubert nicht sofort. Er murmelt, Funken laufen ihm über die Arme. Die SL sagt nur: „Die Luft um Brack knistert.“' },
+      { titel: 'Runde 1: Bo', text: 'Bo versteht die Ankündigung und wirft sich auf Brack: Umstoßen, Körper + Athletik gegen VT 15. Er hat 13, also 2 darunter: Erfolg mit Preis. Brack liegt am Boden, sein Zauber ist gebrochen. Der Preis: Bo landet mitten zwischen den Ratten von Trupp B.' },
+      { titel: 'Runde 1: Fenn', text: 'Fenn hat abgewartet und nimmt seinen Zug jetzt. Brack liegt, also Vorteil: Er würfelt 15 und 9, nimmt 15, + Körper 3 + Nahkampf 3 = 21. Das ist 6 über der VT, also 2 Schaden extra. Säbel 1W8 = 5 + 2 = 7. Brack hat noch 12 LP, weniger als die Hälfte.' },
+      { titel: 'Runde 2', text: 'Greta schießt auf Trupp B und macht 8. Zwei Ratten lassen die Knüppel fallen, der Trupp hat noch 7 LP. Die SL entscheidet: Er ist unter der Hälfte, der Rest rennt. Trupp A sieht Brack am Boden und folgt. Brack steht auf, sieht seine Leute fliehen und hebt die Hände.' },
+      { titel: 'Das Ende', text: 'Zwei Runden, etwa zwanzig Minuten am Tisch. Kein Toter, aber ein Gefangener, der weiß, für wen er die Kisten geschmuggelt hat.' }
+    ],
+    merke: 'Die SL sagt am Tisch nie „VT 15“ oder „noch 12 LP“. Sie beschreibt: „Er taumelt, Blut am Kragen, er schaut zur Tür.“ Die Zahlen bleiben hinter dem Schirm.'
   },
 
   /* ---------------- Horror und Stabilität ---------------- */

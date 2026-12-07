@@ -268,6 +268,23 @@ Person über `sichtUid()`, nie den Start-Bildschirm; geteilt.js zeigt
 nur deren Wissen und trägt nichts ein. Wer ein neues Modul baut, das
 nach `sitzung.nutzer.uid` filtert, muss die Vorschau mitdenken.
 
+## Kampf: was Spielende sehen und was nur die SL
+
+Für alle (Kapitel „Kampf“): Initiative, „Ablauf einer Kampfrunde“
+(jede Figur einzeln W20 + Wahrnehmung, Gegner ein gemeinsamer W20 und
+handeln alle an ihrer Stelle, Abwarten erlaubt), Aktionen,
+„Angriffsmöglichkeiten“, Waffen, „Rüstungen“, „Elementarschaden“
+(Feuer, Elektro, Dampf, Kälte, Säure, Gift, Licht, Druck; aus
+Gegenständen, Ladung leer bei natürlicher 1 oder Erfolg mit Preis).
+Nur SL (`nurSL: true`, trotzdem in Gruppe „Kampf“): „Gegner“ (Werte!),
+„Viele Gegner auf einmal“ (ab fünf gleichen Gegnern Trupps zu 3 bis 5,
+ein Trupp = ein Gegner eine Stufe höher, ein Angriff pro Runde),
+„Zauber von Gegnern“ (Ankündigen, Unterbrechen, Wirken, Gegenwurf
+gegen 15 bzw. 20) und „Ein Kampf von Anfang bis Ende“. Gegnerwerte nie
+in eine Regel ohne `nurSL` schreiben. Achtung: `nurSL` blendet nur in
+App und regelwerk.html aus, die Datei daten/regeln.js selbst ist
+öffentlich abrufbar.
+
 ## Tabellen-Sets
 
 Die SL wählt pro Runde ein Set (Spielleitung → Tabellen), gespeichert

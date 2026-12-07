@@ -1804,3 +1804,13 @@ button.wert-kachel:active { background: rgba(201,143,42,0.18); border-top-color:
 .set-knopf span { font-size: 13px; color: var(--text-leise); line-height: 1.4; }
 .set-knopf.aktiv { border-color: var(--messing); background: rgba(201,143,42,0.10); }
 .set-knopf.aktiv b { color: var(--messing-hell); }
+
+/* Breite Tabellen (3+ Spalten) mit kurzem Namen vorn, z. B.
+   „Elementarschaden“ oder „Gegner“: Ab Tablet-Breite den Namen
+   nicht mitten im Wort umbrechen („Feue r“). Darunter klappen
+   breite Tabellen ohnehin zu Kästen um (siehe max-width 560px). */
+@media (min-width: 561px) {
+  .regel-tabelle.tabelle-breit.name-spalte td:first-child {
+    white-space: nowrap; font-weight: 700; color: var(--messing-hell);
+  }
+}

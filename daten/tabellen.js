@@ -1045,6 +1045,73 @@ export const TABELLEN = {
         ]
       }
     }
+  },
+
+  /* ==========================================================
+     KAMPF: Waffen, Rüstungen, Elemente, Taktik, Zauber
+     Schaden und Rüstungswerte wie in den Regeln („Waffen und
+     Rüstung“, „Rüstungen“, „Elementarschaden“, „Zauber von
+     Gegnern“). Gegnerzauber sind SL-Wissen; der Tabellen-Reiter
+     ist ohnehin nur für die SL sichtbar.
+     ========================================================== */
+  kampf: {
+    titel: 'Kampf',
+    listen: {
+      waffeLeicht: {
+        titel: 'Waffe, leicht (1W6)',
+        eintraege: ['Klappmesser', 'Dolch mit Knochengriff', 'Schlagring', 'Wurfmesser im Stiefel', 'Taschenpistole', 'Schleuder',
+          'Totschläger aus Leder', 'Rasiermesser', 'Stockdegen', 'Sichel', 'Handbeil', 'abgebrochene Flasche']
+      },
+      waffeMittel: {
+        titel: 'Waffe, mittel (1W8)',
+        eintraege: ['Säbel', 'Kurzschwert', 'Langschwert', 'Axt', 'Streitkolben', 'Speer', 'Revolver', 'Armbrust', 'Kurzbogen',
+          'Schraubenschlüssel, so lang wie ein Arm', 'Morgenstern', 'Enterhaken an Kette']
+      },
+      waffeSchwer: {
+        titel: 'Waffe, schwer (1W10)',
+        eintraege: ['Zweihänder', 'Hellebarde', 'Kriegshammer', 'Dampfhammer', 'Gewehr', 'Schrotflinte', 'Langbogen', 'Großaxt',
+          'Vorschlaghammer', 'Ankerkette', 'Dreschflegel', 'Harpune']
+      },
+      waffeElementar: {
+        titel: 'Elementarwaffe',
+        eintraege: ['Brandflaschen (Feuer)', 'Flammenwerfer aus einem Lötkolben (Feuer)', 'Funkenstab (Elektro)', 'Blitzhandschuh (Elektro)',
+          'Dampflanze (Dampf)', 'Frostphiolen (Kälte)', 'Ätzspritze (Säure)', 'vergiftete Klinge (Gift)', 'Giftnadel-Blasrohr (Gift)',
+          'Blitzpulver (Licht)', 'Magnesiumlampe (Licht)', 'Gebläsekanone (Druck)', 'Sprengsatz mit kurzer Lunte (Druck)']
+      },
+      ruestung: {
+        titel: 'Rüstung',
+        eintraege: ['keine, nur ein guter Mantel', 'Lederjacke (leicht, 1)', 'gepolsterter Waffenrock (leicht, 1)', 'Fliegerjacke mit Futter (leicht, 1)',
+          'Kettenhemd unter der Weste (mittel, 2)', 'Lederpanzer mit Platten (mittel, 2)', 'Uniform mit Brustplatte (mittel, 2)',
+          'Schild und Lederjacke (mittel, 2)', 'Plattenrüstung (schwer, 3)', 'Kesselpanzer aus alten Platten (schwer, 3)', 'Dampfrüstung, laut und heiß (schwer, 3)']
+      },
+      taktik: {
+        titel: 'Was der Gegner im Kampf vorhat',
+        eintraege: ['Er geht auf den Schwächsten los.', 'Er schützt jemanden und bleibt bei ihm.', 'Er will nur entkommen, mit der Beute.',
+          'Er greift den an, der ihn zuletzt getroffen hat.', 'Er versucht, jemanden festzuhalten und mitzunehmen.', 'Er sucht Deckung und schießt.',
+          'Er ruft Verstärkung und hält nur so lange durch.', 'Er nutzt die Umgebung: Kerzen, Seile, Kisten.', 'Er drängt alle zu einer Kante oder Tür.',
+          'Er redet mitten im Kampf, weil er etwas will.', 'Er greift die Lichtquelle an.', 'Er kämpft nur zum Schein und gibt bald auf.']
+      },
+      zauberGegner: {
+        titel: 'Zauber eines Gegners (mit Gegenwurf)',
+        eintraege: ['Feuerstoß: Geschick + Athletik, sonst 2W6 Feuer für alle in Nah', 'Blitzkette: Geschick + Athletik, sonst 1W8 Elektro für bis zu drei Ziele',
+          'Frostgriff: Körper + Widerstand, sonst zwei Runden keine Bewegung', 'Fluch der Schwere: Körper + Widerstand, sonst Nachteil auf alles mit Geschick bis Szenenende',
+          'Befehlswort: Wille + Widerstand, sonst eine Runde dem Befehl folgen (wie, spielt die Figur selbst)', 'Grauen: Wille + Widerstand, sonst 1W6 Stabilität',
+          'Schattenschleier: Wahrnehmung + Ermittlung, sonst Angriffe gegen den Zaubernden mit Nachteil', 'Wunden schließen: kein Gegenwurf, ein Verbündeter bekommt 2W6 LP',
+          'Ruf: kein Gegenwurf, in zwei Runden kommt Verstärkung', 'Trugbild: Wahrnehmung + Mysterien, sonst greift man ein Bild an statt des Zaubernden',
+          'Schlaflied: Wille + Widerstand, sonst schläft man bis zum nächsten Treffer', 'Rostwort: kein Gegenwurf, eine Waffe aus Metall zerbricht beim nächsten Treffer']
+      },
+      zauberZeichen: {
+        titel: 'Ankündigung eines Zaubers',
+        eintraege: ['Die Luft knistert.', 'Alle Kerzen flackern in dieselbe Richtung.', 'Er spricht in einer Sprache, die in den Ohren wehtut.',
+          'Seine Augen werden ganz schwarz.', 'Der Boden unter ihm wird nass.', 'Es riecht plötzlich nach Gewitter.', 'Seine Schatten bewegen sich eine Sekunde zu spät.',
+          'Er zeichnet mit Blut ein Zeichen in die Luft.', 'Alle Uhren im Raum bleiben stehen.', 'Eine Kälte kriecht über die Haut.']
+      },
+      zauberPreis: {
+        titel: 'Was der Zauber den Gegner kostet',
+        eintraege: ['1W6 LP, Nasenbluten.', 'Eine Runde lang Nachteil, er zittert.', 'Er altert sichtbar um ein paar Jahre.', 'Sein Zauberfokus bekommt einen Riss.',
+          'Er muss danach eine Runde nichts tun.', 'Ein Verbündeter kippt um, die Kraft kommt von ihm.', 'Er vergisst etwas Wichtiges.', 'Nichts. Und das ist das Unheimliche.']
+      }
+    }
   }
 };
 
@@ -1148,6 +1215,28 @@ export const KOMBIS = [
       { pfad: 'personen.geheimnis',     label: 'Er verschweigt' },
       { pfad: 'komplikationen.ermittlung', label: 'Was schiefging' },
       { pfad: 'ort.schauplatz',         label: 'Schauplatz' }
+    ]
+  },
+  {
+    titel: 'Gegner ausrüsten',
+    listen: [
+      { pfad: 'kampf.waffeMittel', label: 'Waffe' },
+      { pfad: 'kampf.ruestung',    label: 'Rüstung' },
+      { pfad: 'kampf.taktik',      label: 'Taktik' }
+    ]
+  },
+  {
+    titel: 'Elementarwaffe',
+    listen: [
+      { pfad: 'kampf.waffeElementar', label: 'Waffe' }
+    ]
+  },
+  {
+    titel: 'Gegner zaubert',
+    listen: [
+      { pfad: 'kampf.zauberGegner',  label: 'Zauber' },
+      { pfad: 'kampf.zauberZeichen', label: 'Kündigt sich an' },
+      { pfad: 'kampf.zauberPreis',   label: 'Preis' }
     ]
   }
 ];

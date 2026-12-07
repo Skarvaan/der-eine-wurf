@@ -308,6 +308,89 @@ export const TABELLEN_CIRRUSHEIM = {
   },
 
   /* ==========================================================
+     KAMPF IN CIRRUSHEIM: Waffen, Rüstungen, Elementarwaffen
+     Schaden nach Art wie in den Regeln: leicht 1W6, mittel 1W8,
+     schwer 1W10, Rüstung zieht 1, 2 oder 3 ab. Elemente kommen
+     in Cirrusheim aus Erfindungen und Werkstätten, nicht aus
+     Zaubersprüchen.
+     ========================================================== */
+  chKampf: {
+    titel: 'Cirrusheim: Waffen und Rüstung',
+    listen: {
+      waffe: {
+        titel: 'Waffe (mit Art)',
+        eintraege: ['Schlagring aus einem Kettenglied (leicht)', 'Rußbesen mit Eisenstiel (leicht)', 'Schleuder mit Muttern (leicht)', 'Taschenrevolver aus den Galerien (leicht)',
+          'Nietenpistole (leicht)', 'Stockdegen der Krone (leicht)', 'Säbel der Blauen Röcke (mittel)', 'Gildenhammer der Hebewerker (mittel)',
+          'Hakenstange der Netzfischer (mittel)', 'Kesselschlüssel, so lang wie ein Arm (mittel)', 'Dienstrevolver (mittel)', 'Federarmbrust (mittel)',
+          'Kranhaken an einer Kette (schwer)', 'Klöppel einer Schichtglocke (schwer)', 'Dampfhammer (schwer)', 'Luftschiff-Harpune (schwer)', 'Jagdgewehr eines Kapitäns (schwer)']
+      },
+      elementar: {
+        titel: 'Erfindung mit Element',
+        eintraege: ['Funkenstab der Blauen Röcke (Elektro)', 'Galvanikhandschuh aus der Akademie (Elektro)', 'Dampflanze aus dem Kesselhaus (Dampf)',
+          'Druckventil-Pistole (Dampf)', 'Brandsatz aus Lampenöl (Feuer)', 'Lötbrenner, umgebaut (Feuer)', 'Flüssigluft-Phiole aus dem Labor (Kälte)',
+          'Säurebeutel eines Galvaniseurs (Säure)', 'Blitzpulver der Fotografen (Licht)', 'Signalrakete (Licht)', 'Gebläsekanone vom Lüftungsschacht (Druck)',
+          'Rußbombe, macht alles schwarz (Licht, ohne Schaden)', 'Schlafnadel aus dem Geflecht (Gift)']
+      },
+      ruestung: {
+        titel: 'Rüstung (mit Wert)',
+        eintraege: ['Fliegerjacke mit Futter (1)', 'Lederschürze mit Blechplatten (1)', 'gepolsterter Gehrock aus der Krone (1)', 'Tauwerk-Wams aus geflochtenem Seil (1)',
+          'Gildenweste mit Nieten (2)', 'Uniform der Blauen Röcke mit Brustplatte (2)', 'Kettenhemd unter dem Frack (2)', 'Lederpanzer eines Kapitäns (2)',
+          'Kesselpanzer aus alten Kesselplatten (3)', 'Arbeitsrüstung der Hebewerker mit Gegengewicht (3)', 'Taucherhelm und Bleiplatten (3)']
+      }
+    }
+  },
+
+  /* ==========================================================
+     MAGIE IN CIRRUSHEIM, wie sie Gegnern zur Verfügung steht.
+     Drei Stufen wie in der Welt: das Händchen (Alltagswunder),
+     die Gabe (Wesen) und die Schriften (verbotene Worte, die ein
+     paar Mal wirken und dann vergehen). Alles im Format „Zauber
+     von Gegnern“: Ankündigung, Gegenwurf, Folge, Preis.
+     ========================================================== */
+  chMagie: {
+    titel: 'Cirrusheim: Zauber und Schriften',
+    listen: {
+      schriftwort: {
+        titel: 'Wort aus einer Schrift (mit Gegenwurf)',
+        eintraege: ['Wort der Schwere: Körper + Widerstand, sonst liegt man am Boden und kommt zwei Runden nicht hoch',
+          'Wort des Rostes: kein Gegenwurf, alles Eisen in Nah wird brüchig, Rüstungen zählen 1 weniger',
+          'Nebelzunge: Wahrnehmung + Ermittlung, sonst verliert man im Nebel die Richtung und alle aus den Augen',
+          'Wort des Dröhnens: Wille + Widerstand, sonst hört man eine Runde lang nur ein Dröhnen (Nachteil auf alles)',
+          'Wort des Windes: Körper + Athletik, sonst eine Entfernung weggeweht, an der Kante wird es ernst',
+          'Rußatem: Körper + Widerstand, sonst 1W8 und husten, Nachteil bis zum nächsten Zug',
+          'Wort der Stille: Wille + Mysterien, sonst kann man eine Szene lang nicht sprechen',
+          'Kesselhitze: Geschick + Athletik, sonst 2W6 Feuer, Metall in der Hand wird glühend',
+          'Wort des Vergessens: Wille + Widerstand, sonst fehlt die letzte Stunde im Gedächtnis',
+          'Funkenschrift: Geschick + Athletik, sonst 1W8 Elektro, springt auf alle über, die sich berühren']
+      },
+      gabeGegner: {
+        titel: 'Gabe eines Wesens als Gegner',
+        eintraege: ['riecht Angst und folgt ihr durch jede Wand', 'geht durch Nebel wie durch eine Tür', 'wird zu Rauch, wenn man es trifft (einmal pro Szene)',
+          'flüstert, und alle in Nah hören ihren eigenen Namen', 'klettert an glatten Wänden wie eine Spinne', 'lässt Licht in seiner Nähe ausgehen',
+          'wird schwerer als Eisen, nichts bewegt es', 'sieht durch die Augen aller Tauben im Viertel', 'heilt, solange es Kohle frisst',
+          'nimmt das Gesicht des Letzten an, der es berührt hat']
+      },
+      haendchenGegner: {
+        titel: 'Händchen eines Gegners (kleiner Trick)',
+        eintraege: ['Schlösser springen in seiner Nähe auf.', 'Seine Pistole hat nie Ladehemmung.', 'Kranhaken schwingen ihm zufällig aus dem Weg.',
+          'Laternen gehen aus, wenn er vorbeigeht.', 'Er findet immer einen Halt beim Klettern.', 'Hunde und Lieblinge mögen ihn sofort.',
+          'Würfel fallen für ihn immer ein bisschen besser.', 'Er wird nie nass, auch nicht im Nebel.']
+      },
+      ankuendigung: {
+        titel: 'Ankündigung (Cirrusheim)',
+        eintraege: ['Ein Zahnrad irgendwo im Raum fängt an, sich rückwärts zu drehen.', 'Ruß steigt von allen Flächen auf wie Schnee nach oben.',
+          'Die Schichtglocke in der Ferne verstummt mitten im Schlag.', 'Er liest von einem Fetzen Papier ab, und die Buchstaben glühen.',
+          'Der Nebel kriecht zu ihm hin.', 'Alle Lieblinge in der Nähe verstecken sich.', 'Es riecht nach heißem Messing.', 'Die Gebläse ziehen plötzlich in die andere Richtung.']
+      },
+      preis: {
+        titel: 'Preis (Cirrusheim)',
+        eintraege: ['Das Papier mit dem Wort zerfällt zu Asche.', 'Er hustet Ruß, eine Runde Nachteil.', 'Eine Maschine in der Nähe stirbt für immer.',
+          'Seine Haare werden weiß, Strähne für Strähne.', '1W6 LP, die Hände verbrannt.', 'Er hört danach eine Weile nichts.', 'Er vergisst, wie hoch er wohnt.']
+      }
+    }
+  },
+
+  /* ==========================================================
      GEGNER (Format „Der Eine Wurf“: Stufe + eine Besonderheit)
      Sinnloses Töten gibt es in dieser Welt nicht: Jeder Gegner
      bekommt einen Weg, ihn ohne Töten zu besiegen.
@@ -335,7 +418,7 @@ export const TABELLEN_CIRRUSHEIM = {
       ausweg: {
         titel: 'Ohne Töten besiegen',
         eintraege: ['Dampf am Notventil ablassen, dann steht es still.', 'Ins Netz locken und einwickeln.', 'Ihm geben, was es eigentlich will.',
-          'Den Wecker der Maschine finden und mit ihm reden lassen.', 'Mit Licht oder Feuer zurück in den Schlund treiben.', 'Mit dem richtigen Lied beruhigen.',
+          'Den Antrieb abstellen: Kohle weg, Dampf ab.', 'Mit Licht oder Feuer zurück in den Schlund treiben.', 'Mit Futter oder Kohle weglocken.',
           'Bestechen, überreden oder einschüchtern.', 'Die Kette am Paternoster kappen und es wegfahren lassen.', 'Einen Blauen Rock rufen, wenn man sich das leisten kann.',
           'Es müde laufen lassen, durch die Gerüste.', 'Seinen Besitzer finden, der es zurückruft.', 'Einfach weglaufen, eine Ebene höher, wohin es nicht kann.']
       }
@@ -429,6 +512,31 @@ export const KOMBIS_CIRRUSHEIM = [
     listen: [
       { pfad: 'chGegner.gegner',       label: 'Gegner' },
       { pfad: 'chGegner.besonderheit', label: 'Besonderheit' },
+      { pfad: 'chGegner.ausweg',       label: 'Ohne Töten besiegen' }
+    ]
+  },
+  {
+    titel: 'Gegner ausrüsten',
+    listen: [
+      { pfad: 'chKampf.waffe',    label: 'Waffe' },
+      { pfad: 'chKampf.ruestung', label: 'Rüstung' },
+      { pfad: 'chKampf.elementar', label: 'Dazu vielleicht' }
+    ]
+  },
+  {
+    titel: 'Schrift-Zauber',
+    listen: [
+      { pfad: 'chMagie.schriftwort',  label: 'Wort' },
+      { pfad: 'chMagie.ankuendigung', label: 'Kündigt sich an' },
+      { pfad: 'chMagie.preis',        label: 'Preis' }
+    ]
+  },
+  {
+    titel: 'Wesen als Gegner',
+    listen: [
+      { pfad: 'chGegner.gegner',       label: 'Gegner' },
+      { pfad: 'chMagie.gabeGegner',    label: 'Gabe' },
+      { pfad: 'chMagie.ankuendigung',  label: 'Kündigt sich an' },
       { pfad: 'chGegner.ausweg',       label: 'Ohne Töten besiegen' }
     ]
   },
