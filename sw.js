@@ -10,10 +10,10 @@
    Offline-Speicher mit (siehe speicher.js).
    ============================================================ */
 
-const VERSION = 'dew-v31';
+const VERSION = 'dew-v32';
 
 const DATEIEN = [
-  './', './index.html', './spiel.html', './regelwerk.html', './session-0.html', './stil.css',
+  './', './index.html', './spiel.html', './regelwerk.html', './kampf-spickzettel.html', './session-0.html', './stil.css',
   './app.js', './speicher.js', './firebase-konfig.js', './regelwerk.js',
   './charakter.js', './geteilt.js', './sl.js', './spieltisch.js', './hausregeln.js', './druckbogen.js',
   './daten/tabellen.js', './daten/tabellen-cirrusheim.js', './daten/sets.js', './daten/regeln.js', './daten/regeln-render.js', './daten/werte.js', './daten/verweise.js',

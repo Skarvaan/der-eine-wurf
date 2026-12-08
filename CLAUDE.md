@@ -9,6 +9,7 @@ Drei Seiten für das eigene Pen-&-Paper-Regelwerk „Der Eine Wurf":
 - `index.html` — öffentlich, ohne Anmeldung. Erklärt das Spiel. Wird an Spieler verschickt.
 - `regelwerk.html` — öffentlich, ohne Anmeldung. Die vollständigen Regeln zum Nachschlagen (alles aus `daten/regeln.js` außer Spielleitungswissen).
 - `spiel.html` — Spielbereich mit Anmeldung, drei Zonen, Echtzeit-Synchronisierung.
+- `kampf-spickzettel.html` — öffentlich, ohne Anmeldung. Was Spielende im Kampf tun können, am Bildschirm und als A4-Blatt (2 Seiten) zum Drucken.
 
 Benutzt wird das auf einem iPad am Spieltisch, oft bei wenig Licht und schlechtem Netz.
 
@@ -284,6 +285,18 @@ gegen 15 bzw. 20) und „Ein Kampf von Anfang bis Ende“. Gegnerwerte nie
 in eine Regel ohne `nurSL` schreiben. Achtung: `nurSL` blendet nur in
 App und regelwerk.html aus, die Datei daten/regeln.js selbst ist
 öffentlich abrufbar.
+
+## Kampf-Spickzettel
+
+`kampf-spickzettel.html` ist bewusst HANDGESCHRIEBEN (eigene Ordnung
+„Was kann ich tun?“, knappe Sätze), nicht aus regeln.js gebaut. Wer
+Kampfregeln ändert, pflegt ihn mit; die Quell-Einträge stehen im
+Kopfkommentar der Seite. Nur Spielerwissen, keine Gegnerwerte. Stile
+`.spick-*` in stil.css, Druck auf zwei A4-Seiten. **Drucken:** Wegen
+`color-scheme: dark` in `:root` druckten Chrome/Edge die Seitenränder
+dunkel; `@media print { :root { color-scheme: light } }` behebt das
+für alle Druckausgaben. Druckansicht prüfen geht ohne Drucker:
+Edge headless mit `--print-to-pdf` und frischem `--user-data-dir`.
 
 ## Tabellen-Sets
 

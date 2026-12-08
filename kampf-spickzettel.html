@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="de" class="spick-html">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Der Eine Wurf · Kampf-Spickzettel</title>
+<meta name="description" content="Was deine Figur im Kampf tun kann: alles auf einen Blick, zum Hinlegen am Tisch oder Ausdrucken.">
+<meta name="theme-color" content="#12100e">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Special+Elite&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="stil.css">
+<link rel="icon" href="icon-192.png">
+</head>
+<!--
+  KAMPF-SPICKZETTEL für Spielende
+  ===============================
+  Eine öffentliche Seite ohne Anmeldung (wie regelwerk.html), damit
+  sie jede Person am Tisch auf dem eigenen Gerät öffnen oder als
+  A4-Blatt ausdrucken kann. Bewusst handgeschrieben statt aus
+  daten/regeln.js gebaut: Ein Spickzettel braucht eine andere
+  Ordnung (nach „Was kann ich tun?“) und viel knappere Sätze als
+  das Regelwerk.
+
+  BEIM ÄNDERN VON KAMPFREGELN MITPFLEGEN. Quelle sind diese
+  Einträge in daten/regeln.js: Ablauf einer Kampfrunde, Initiative
+  und Entfernungen, Aktionen im Kampf, Angriffsmöglichkeiten,
+  Waffen und Rüstung, Rüstungen, Elementarschaden, Vier Ergebnisse,
+  Vorteil und Nachteil, Lebenspunkte, Heilung, Schicksalspunkte,
+  Zähigkeit im Kampf.
+
+  NUR SPIELERWISSEN: keine Gegnerwerte, keine Trupps, keine
+  Gegnerzauber. Das alles ist SL-Wissen (nurSL in regeln.js).
+
+  Symbole: <span data-icon="name"> wird beim Laden mit den Pfaden
+  aus daten/regeln-render.js gefüllt (gleiche Formen wie im
+  Regelwerk). Ohne Skript bleibt der Text vollständig lesbar.
+-->
+<body class="oeffentlich spick-koerper" id="oben">
+
+<nav class="leiste-oben">
+  <a class="leiste-marke" href="index.html">Der Eine Wurf</a>
+  <div class="leiste-links">
+    <a href="regelwerk.html">Regelwerk</a>
+    <a class="leiste-knopf" href="spiel.html">Spielbereich</a>
+  </div>
+</nav>
+
+<main class="spick-seite">
+
+  <header class="spick-kopf">
+    <div>
+      <p class="spick-vorspann">Spickzettel für den Tisch</p>
+      <h1>Kampf: Was kann ich tun?</h1>
+      <p class="spick-satz">Pro Runde bist du einmal dran. Du kannst dich bewegen und <b>eine Sache</b> tun. Alles hier ist erlaubt, und was nicht hier steht, auch: Sag einfach, was deine Figur tun will.</p>
+    </div>
+    <button type="button" class="spick-drucken" onclick="window.print()">
+      <span data-icon="buch"></span> Drucken
+    </button>
+  </header>
+
+  <!-- ======================================================
+       1  DEIN ZUG
+       ====================================================== -->
+  <section class="spick-zug" aria-label="Dein Zug">
+    <div class="spick-schritt">
+      <span class="spick-nr">1</span>
+      <div><b>Bewegen</b><span>eine Entfernung weit. Zwei Entfernungen gehen auch, dann aber keine Aktion.</span></div>
+    </div>
+    <div class="spick-schritt">
+      <span class="spick-nr">2</span>
+      <div><b>Eine Aktion</b><span>angreifen, abwehren, helfen, ein Manöver oder irgendetwas anderes.</span></div>
+    </div>
+    <div class="spick-schritt">
+      <span class="spick-nr">3</span>
+      <div><b>Nebenbei</b><span>rufen, kurz reden, etwas fallen lassen. Kostet nichts.</span></div>
+    </div>
+  </section>
+
+  <div class="spick-raster">
+
+    <!-- ====================================================
+         2  TREFFEN
+         ==================================================== -->
+    <section class="spick-karte spick-treffen">
+      <h2><span data-icon="ziel"></span> Treffen</h2>
+      <div class="spick-formel">W20 + Attribut + Fertigkeit <span>≥</span> Verteidigung des Gegners</div>
+      <ul class="spick-liste">
+        <li><b>5 oder mehr darüber:</b> 2 Schaden extra.</li>
+        <li><b>Natürliche 20:</b> höchster Schaden, und der Gegner fällt um, verliert die Waffe oder fliegt zurück.</li>
+        <li><b>Natürliche 1:</b> daneben, und es passiert etwas Ungünstiges.</li>
+        <li><b>Deine Verteidigung (VT)</b> = 10 + Geschick + Nahkampf. Gegner müssen sie erreichen.</li>
+        <li>Die SL würfelt für die Gegner. Du musst dich nicht wehren, außer sie sagt es.</li>
+      </ul>
+    </section>
+
+    <!-- ====================================================
+         3  REIHENFOLGE
+         ==================================================== -->
+    <section class="spick-karte">
+      <h2><span data-icon="blitz"></span> Wer ist wann dran?</h2>
+      <ul class="spick-liste">
+        <li><b>Initiative:</b> einmal am Anfang W20 + Wahrnehmung. Die Reihenfolge bleibt den ganzen Kampf.</li>
+        <li><b>Die Gegner</b> sind alle zusammen an einer Stelle dran.</li>
+        <li><b>Gleichstand:</b> Spielende zuerst.</li>
+        <li><b>Abwarten:</b> Du darfst deinen Zug aufheben und später handeln, zum Beispiel direkt nach einer Freundin, um zusammen zuzuschlagen. Ab dann bist du an dieser Stelle dran.</li>
+      </ul>
+    </section>
+
+  </div>
+
+  <!-- ======================================================
+       4  ALLE AKTIONEN
+       ====================================================== -->
+  <section class="spick-block" aria-labelledby="spick-aktionen">
+    <h2 id="spick-aktionen" class="spick-blocktitel">Deine Aktion: das geht alles</h2>
+    <div class="spick-aktionen">
+
+      <article class="spick-aktion">
+        <span class="spick-icon" data-icon="schwert"></span>
+        <h3>Schlagen oder stechen</h3>
+        <p class="spick-wurf">Körper oder Geschick + Nahkampf</p>
+        <p>Schaden der Waffe.</p>
+      </article>
+
+      <article class="spick-aktion">
+        <span class="spick-icon" data-icon="ziel"></span>
+        <h3>Schießen oder werfen</h3>
+        <p class="spick-wurf">Geschick + Fernkampf</p>
+        <p>Schaden der Waffe. Direkt in Armlänge mit Nachteil.</p>
+      </article>
+
+      <article class="spick-aktion">
+        <span class="spick-icon" data-icon="auge"></span>
+        <h3>Zielen</h3>
+        <p class="spick-wurf">kein Wurf</p>
+        <p>Diese Runde nichts weiter. Dein nächster Schuss hat Vorteil.</p>
+      </article>
+
+      <article class="spick-aktion">
+        <span class="spick-icon" data-icon="schild"></span>
+        <h3>Abwehren</h3>
+        <p class="spick-wurf">kein Wurf</p>
+        <p>Du greifst nicht an. Bis du wieder dran bist, haben alle Angriffe gegen dich Nachteil.</p>
+      </article>
+
+      <article class="spick-aktion">
+        <span class="spick-icon" data-icon="gruppe"></span>
+        <h3>Helfen</h3>
+        <p class="spick-wurf">kein Wurf, sag wie</p>
+        <p>Dein Verbündeter hat bei seinem nächsten Wurf Vorteil. Ein zweiter Helfer bringt nichts mehr.</p>
+      </article>
+
+      <article class="spick-aktion spick-manoever">
+        <span class="spick-icon" data-icon="runter"></span>
+        <h3>Umstoßen</h3>
+        <p class="spick-wurf">Körper + Athletik</p>
+        <p>Das Ziel liegt. Angriffe gegen es haben Vorteil, bis es aufsteht.</p>
+      </article>
+
+      <article class="spick-aktion spick-manoever">
+        <span class="spick-icon" data-icon="hand"></span>
+        <h3>Entwaffnen</h3>
+        <p class="spick-wurf">Geschick + Nahkampf</p>
+        <p>Die Waffe fliegt eine Entfernung weit weg.</p>
+      </article>
+
+      <article class="spick-aktion spick-manoever">
+        <span class="spick-icon" data-icon="mauer"></span>
+        <h3>Festhalten</h3>
+        <p class="spick-wurf">Körper + Athletik</p>
+        <p>Das Ziel kann sich nicht bewegen. Angriffe gegen es haben Vorteil. Losreißen kostet seine Aktion.</p>
+      </article>
+
+      <article class="spick-aktion spick-manoever">
+        <span class="spick-icon" data-icon="stern"></span>
+        <h3>Blenden</h3>
+        <p class="spick-wurf">Geschick + Fingerfertigkeit</p>
+        <p>Sand, Licht, Mantel übers Gesicht: Nachteil bis zu seinem nächsten Zug.</p>
+      </article>
+
+      <article class="spick-aktion spick-manoever">
+        <span class="spick-icon" data-icon="pfeil"></span>
+        <h3>Zurückdrängen</h3>
+        <p class="spick-wurf">Körper + Nahkampf</p>
+        <p>Das Ziel muss eine Entfernung zurück. Steht dort eine Kante oder ein Feuer, wird es ernst.</p>
+      </article>
+
+      <article class="spick-aktion">
+        <span class="spick-icon" data-icon="zahnrad"></span>
+        <h3>Die Umgebung nutzen</h3>
+        <p class="spick-wurf">die SL sagt, was du würfelst</p>
+        <p>Kronleuchter abschneiden, Regal umwerfen, Ventil aufdrehen. Wirkt oft besser als ein Schlag.</p>
+      </article>
+
+      <article class="spick-aktion">
+        <span class="spick-icon" data-icon="funke"></span>
+        <h3>Elementarwaffe</h3>
+        <p class="spick-wurf">je nach Waffe</p>
+        <p>Schaden der Waffe und eine Folge, siehe „Elemente“.</p>
+      </article>
+
+      <article class="spick-aktion">
+        <span class="spick-icon" data-icon="herz"></span>
+        <h3>Jemanden versorgen</h3>
+        <p class="spick-wurf">Heilkunde gegen 15</p>
+        <p>1W6 + Heilkunde LP, einmal pro Szene. Liegt jemand am Boden: Verstand + Heilkunde gegen 15, er wacht mit 1 LP auf.</p>
+      </article>
+
+      <article class="spick-aktion">
+        <span class="spick-icon" data-icon="tropfen"></span>
+        <h3>Kurz durchatmen</h3>
+        <p class="spick-wurf">kein Wurf</p>
+        <p>1W6 + Körper LP zurück, einmal pro Szene.</p>
+      </article>
+
+      <article class="spick-aktion">
+        <span class="spick-icon" data-icon="sprechen"></span>
+        <h3>Reden statt kämpfen</h3>
+        <p class="spick-wurf">Ausstrahlung + Überzeugen</p>
+        <p>Drohen, verhandeln, zum Aufgeben bringen. Viele Gegner wollen nicht sterben.</p>
+      </article>
+
+      <article class="spick-aktion">
+        <span class="spick-icon" data-icon="start"></span>
+        <h3>Weglaufen</h3>
+        <p class="spick-wurf">Bewegung</p>
+        <p>Wer aus dem Handgemenge läuft, bekommt einen Schlag hinterher. Außer er tut in dieser Runde sonst nichts.</p>
+      </article>
+
+    </div>
+    <p class="spick-fussnote">Manöver (die umrandeten) würfeln gegen die Verteidigung des Ziels, wie ein Angriff. Liegst du 1 bis 4 darunter, klappt es mit Preis: Waffe weg, schlechter Stand oder ein Schlag für dich.</p>
+  </section>
+
+  <div class="spick-raster spick-raster-drei">
+
+    <!-- ====================================================
+         5  VORTEIL / NACHTEIL
+         ==================================================== -->
+    <section class="spick-karte">
+      <h2><span data-icon="waage"></span> Vorteil und Nachteil</h2>
+      <p class="spick-klein">Zwei W20 werfen. Vorteil: der höhere zählt. Nachteil: der niedrigere. Beides zusammen hebt sich auf.</p>
+      <div class="spick-zwei">
+        <div>
+          <h3 class="spick-gut"><span data-icon="hoch"></span> Vorteil</h3>
+          <ul class="spick-liste">
+            <li>Ziel liegt am Boden oder wird festgehalten</li>
+            <li>jemand hilft dir</li>
+            <li>du hast gezielt</li>
+            <li>Überraschung</li>
+            <li>eine deiner Stärken passt</li>
+            <li>du gibst einen Schicksalspunkt aus</li>
+          </ul>
+        </div>
+        <div>
+          <h3 class="spick-schlecht"><span data-icon="runter"></span> Nachteil</h3>
+          <ul class="spick-liste">
+            <li>Ziel hinter Deckung (beim Schießen)</li>
+            <li>Ziel wehrt ab</li>
+            <li>du bist geblendet, im Dampf, im Dunkeln</li>
+            <li>angeschlagen: alles mit Körper oder Geschick</li>
+            <li>erschüttert: alles mit Wille oder Wahrnehmung</li>
+            <li>schwere Waffe in engem Raum</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================
+         6  ENTFERNUNGEN, WAFFEN, RÜSTUNG
+         ==================================================== -->
+    <section class="spick-karte">
+      <h2><span data-icon="pfeil"></span> Entfernungen</h2>
+      <div class="spick-zonen">
+        <div><b>Nah</b><span>Armlänge</span></div>
+        <div><b>Kurz</b><span>im selben Raum</span></div>
+        <div><b>Fern</b><span>Rufweite</span></div>
+      </div>
+      <h2 class="spick-h2-abstand"><span data-icon="schwert"></span> Waffen und Rüstung</h2>
+      <table class="spick-tabelle">
+        <tr><th>Leicht</th><td>Messer, Dolch, Taschenpistole</td><td class="spick-wert">1W6</td></tr>
+        <tr><th>Mittel</th><td>Schwert, Säbel, Axt, Revolver, Armbrust</td><td class="spick-wert">1W8</td></tr>
+        <tr><th>Schwer</th><td>Zweihänder, Hammer, Gewehr (beide Hände)</td><td class="spick-wert">1W10</td></tr>
+      </table>
+      <ul class="spick-liste">
+        <li><b>Rüstung</b> zieht von jedem Treffer ab: leicht 1, mittel 2, schwer 3. Schild: eine Stufe mehr.</li>
+        <li><b>Nachladen:</b> Waffen mit einem Schuss brauchen eine ganze Runde.</li>
+        <li>Gegen Feuer, Gift und Stürze hilft Rüstung nicht.</li>
+      </ul>
+    </section>
+
+    <!-- ====================================================
+         7  ELEMENTE
+         ==================================================== -->
+    <section class="spick-karte">
+      <h2><span data-icon="funke"></span> Elemente</h2>
+      <p class="spick-klein">Normaler Schaden der Waffe, dazu eine Folge:</p>
+      <table class="spick-tabelle spick-elemente">
+        <tr><th>Feuer</th><td>brennt: nächste Runde noch 1W6. Löschen kostet eine Aktion.</td></tr>
+        <tr><th>Elektro</th><td>Nachteil bei der nächsten Aktion. Metall schützt nicht, Maschinen setzen aus.</td></tr>
+        <tr><th>Dampf</th><td>alle in Nah sehen fast nichts</td></tr>
+        <tr><th>Kälte</th><td>nächste Runde keine Bewegung</td></tr>
+        <tr><th>Säure</th><td>Rüstung zieht 1 weniger ab</td></tr>
+        <tr><th>Gift</th><td>Körper + Widerstand gegen 15, sonst Schaden noch einmal</td></tr>
+        <tr><th>Licht</th><td>kein Schaden, alle in Nah geblendet</td></tr>
+        <tr><th>Druck</th><td>eine Entfernung weggeschleudert, liegt am Boden</td></tr>
+      </table>
+      <p class="spick-klein"><b>Ladung leer</b> bei einer natürlichen 1 oder einem Erfolg mit Preis.</p>
+    </section>
+
+  </div>
+
+  <div class="spick-raster spick-raster-drei">
+
+    <!-- ====================================================
+         8  WENN ES ENG WIRD
+         ==================================================== -->
+    <section class="spick-karte spick-gefahr">
+      <h2><span data-icon="warnung"></span> Wenn es eng wird</h2>
+      <div class="spick-zustaende">
+        <div class="mittel"><b>Angeschlagen</b><span>Die Hälfte deiner LP oder weniger: Nachteil auf alles mit Körper oder Geschick.</span></div>
+        <div class="schlecht"><b>Am Boden</b><span>0 LP. Du liegst und kannst nichts tun.</span></div>
+      </div>
+      <p class="spick-warnung"><b>Keine Rettungswürfe.</b> Wer am Boden noch einmal getroffen wird, stirbt. Wer bis zum Ende der Szene nicht versorgt wird, auch. Lasst niemanden liegen.</p>
+      <p class="spick-klein"><b>Wesen</b> sterben dort nicht, sie <b>erlöschen</b>: wie tot, raus aus der Szene, Stunden später wach. Kostet 1W6 Stabilität und hinterlässt eine Spur.</p>
+    </section>
+
+    <!-- ====================================================
+         9  ERGEBNISSE + SCHICKSAL
+         ==================================================== -->
+    <section class="spick-karte">
+      <h2><span data-icon="wuerfel"></span> Wie knapp war es?</h2>
+      <div class="spick-leiter">
+        <div class="gut"><b>5 oder mehr drüber</b><span>Erfolg mit Bonus</span></div>
+        <div class="gut"><b>erreicht</b><span>Erfolg</span></div>
+        <div class="mittel"><b>1 bis 4 darunter</b><span>Erfolg mit Preis. Du darfst ablehnen.</span></div>
+        <div class="schlecht"><b>5 oder mehr darunter</b><span>Misserfolg, es wird schlimmer</span></div>
+      </div>
+      <h2 class="spick-h2-abstand"><span data-icon="stern"></span> Schicksalspunkte</h2>
+      <ul class="spick-liste">
+        <li>Ausgeben für <b>Vorteil</b> auf einen Wurf deiner Wahl.</li>
+        <li>Oder eine <b>Kleinigkeit festlegen</b>: Das Seil hält, die Tür ist offen.</li>
+        <li>Kostet keine Aktion. Höchstens drei.</li>
+      </ul>
+    </section>
+
+    <!-- ====================================================
+         10  IDEEN
+         ==================================================== -->
+    <section class="spick-karte spick-ideen">
+      <h2><span data-icon="idee"></span> Dir fällt nichts ein?</h2>
+      <ul class="spick-liste">
+        <li>Schau dich um: Was hängt, brennt, kippt oder dampft?</li>
+        <li>Mach das Licht aus oder blende alle.</li>
+        <li>Kapp ein Seil, schlag eine Tür zu, wirf einen Tisch um.</li>
+        <li>Hilf jemandem, der gleich würfelt.</li>
+        <li>Stoß den Gegner um, damit alle anderen Vorteil haben.</li>
+        <li>Nimm ihm die Waffe ab.</li>
+        <li>Frag ihn, was er eigentlich will.</li>
+        <li>Lauf weg und hol Hilfe. Auch das ist ein Plan.</li>
+      </ul>
+    </section>
+
+  </div>
+
+  <p class="spick-ende">Alles Weitere steht im <a href="regelwerk.html#kapitel-kampf">Regelwerk, Kapitel Kampf</a>. Im Zweifel gilt: W20 + Attribut gegen 15, und die SL entscheidet am Tisch.</p>
+
+</main>
+
+<footer class="fuss">
+  <p>Der Eine Wurf · Kampf-Spickzettel</p>
+</footer>
+
+<script type="module">
+  /* Symbole aus dem Regel-Renderer einsetzen, damit sie genau wie
+     im Regelwerk aussehen. regeln-render.js hat keine Firebase-
+     Abhängigkeit und ist deshalb auf öffentlichen Seiten erlaubt. */
+  import { symbol } from './daten/regeln-render.js';
+  document.querySelectorAll('[data-icon]').forEach(el => {
+    el.insertAdjacentHTML('afterbegin', symbol(el.dataset.icon));
+  });
+</script>
+</body>
+</html>
