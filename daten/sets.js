@@ -21,6 +21,7 @@
 
 import { TABELLEN, KOMBIS } from './tabellen.js';
 import { TABELLEN_CIRRUSHEIM, KOMBIS_CIRRUSHEIM } from './tabellen-cirrusheim.js';
+import { BEUTE_CIRRUSHEIM } from './beute-cirrusheim.js';
 
 export const SETS = {
   grund: {
@@ -33,13 +34,20 @@ export const SETS = {
     name: 'Cirrusheim',
     beschreibung: 'Die Wolkenstadt: fünf Ebenen von der Krone bis zum Geflecht, Gilden, Lieblinge, geweckte Maschinen, Strandgut aus dem Wolkenmeer.',
     tabellen: TABELLEN_CIRRUSHEIM,
-    kombis: KOMBIS_CIRRUSHEIM
+    kombis: KOMBIS_CIRRUSHEIM,
+    // Beute-Generator der SL (beute.js). Sets ohne beute zeigen dort nur einen Hinweis.
+    beute: BEUTE_CIRRUSHEIM
   }
 };
 
 /** Schlüssel des Sets dieser Runde */
 export function setSchluessel(gruppe) {
   return SETS[gruppe?.tabellenSet] ? gruppe.tabellenSet : 'grund';
+}
+
+/** Beute-Daten des Sets dieser Runde, oder null */
+export function beuteFuer(gruppe) {
+  return SETS[setSchluessel(gruppe)].beute || null;
 }
 
 /** Alle Tabellen beider Sets zum Nachschlagen per Pfad. Die

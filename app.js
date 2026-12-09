@@ -1034,6 +1034,10 @@ function regelnAufbauen() {
     hausregelFormularZeigen($('hausregel-sl'));
     $('hausregel-sl').scrollIntoView({ block: 'start' });
   });
+  // Der Beute-Generator (beute.js) steht auch unter Spielleitung →
+  // Tabellen. „Für alle festhalten“ füllt das Formular auf dem
+  // Spieltisch vor, also dorthin wechseln.
+  document.addEventListener('beute-festhalten', () => zoneWaehlen('zone-tisch'));
   $('regel-suche').addEventListener('input', e => regelnZeichnen(e.target.value));
 
   const leiste = $('regel-schnell');

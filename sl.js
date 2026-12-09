@@ -22,6 +22,7 @@ import { SLNotizen, Geteilt, Charaktere, Gruppen, Einladungen, Notizbuch } from 
 import { $, $$, sicher, status, sitzung, merkeAbo, zufall, nutzerTippt,
          merkeAenderung, hatOffeneAenderungen, alleSpeichern } from './app.js';
 import { SETS, setSchluessel, setsFuer, eintraegeVon } from './daten/sets.js';
+import { beuteHtml, bindeBeute } from './beute.js';
 import { druckeCharaktere } from './druckbogen.js';
 import { ATTRIBUTE, FERTIGKEITEN, wertZeile, bindeHilfe } from './daten/werte.js';
 import { textMitVerweisen, verlinkbar } from './daten/verweise.js';
@@ -800,6 +801,8 @@ function zeichneTabellen(behaelter) {
       <div id="erg-inhalt"></div>
     </div>
 
+    ${beuteHtml()}
+
     <div class="karte">
       <div class="karte-kopf"><h2>Einzeltabellen</h2></div>
       <label class="feld"><span>Suchen</span>
@@ -822,6 +825,7 @@ function zeichneTabellen(behaelter) {
     ergebnisZeigen(kombi.listen.map(l => ({ label: l.label, wert: zufall(eintraegeVon(l.pfad)) || '' })));
   }));
 
+  bindeBeute(behaelter);
   einzelnZeichnen();
   $('tab-suche').addEventListener('input', e => einzelnZeichnen(e.target.value));
 

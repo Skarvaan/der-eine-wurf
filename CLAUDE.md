@@ -51,6 +51,8 @@ daten/verweise.js     Verweis-Knöpfe [[Regel: Gegner]], „Erwähnt in“,
 daten/sets.js         Tabellen-Sets (Grundset, Cirrusheim …), aktives Set
                       der Runde, eintraegeVon() über alle Sets
 daten/tabellen-cirrusheim.js  Set „Cirrusheim“ (nur allgemein Bekanntes!)
+daten/beute-cirrusheim.js     Beute-Daten des Sets (Arten, Stufen, Funde)
+beute.js              Beute-Generator der SL (Spieltisch + Tabellen)
 daten/werte.js        ATTRIBUTE, FERTIGKEITEN und die „?“-Schnellhilfe
                       (Texte aus regeln.js) — für charakter.js UND sl.js
 ```
@@ -314,6 +316,22 @@ Darum nur allgemein bekanntes Weltwissen hinein, nie Spoiler: keine
 Wahrheiten über Fälle, keine Geheimnisse von Fraktionen, nichts über
 den Kampagnenbogen. Das Kontextdokument der SL zu Cirrusheim gehört
 NICHT ins Repo.
+
+## Beute-Generator (nur SL)
+
+`beute.js` zeigt auf dem Spieltisch (Karte „Beute“) und unter
+Spielleitung → Tabellen dieselbe Karte: Art des Lootens
+(Taschendiebstahl, Besiegte, Kiste, Tresor, Raum, Lager, Maschine,
+Strandgut) und Stufe (Plunder bis Sehr selten). Oben steht die Probe
+mit SG (Grund-SG der Art + Verschiebung der Stufe, 10 bis 25),
+Vorteil/Nachteil und was jedes der vier Ergebnisse bringt. Die SL
+tippt das Ergebnis am Tisch an und würfelt die Funde: der erste in der
+gewählten Stufe, der Rest eine darunter. Daten kommen aus dem Set
+(`beute` in `daten/sets.js`, `beuteFuer()`), bisher nur Cirrusheim.
+Zustand nur im Modul, nichts in Firestore. „Für alle festhalten“
+füllt das Formular auf dem Spieltisch vor (Ereignis
+`beute-festhalten` wechselt die Zone). Beute-Dateien sind öffentlich:
+keine Spoiler.
 
 ## SL ändert Charaktere (Spielleitung → Charaktere)
 

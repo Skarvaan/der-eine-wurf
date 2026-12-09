@@ -18,6 +18,7 @@
                 („Einmal gesagt, bleibt gesagt“)
      erfinden   Kombiwürfe aus den Tabellen, Ergebnis direkt als
                 NSC übernehmen
+     beute      Beute-Generator mit Probe (beute.js, Daten im Set)
      spick      Die Regeln, die man mitten in der Szene braucht
 
    Würfelknöpfe (Angriff, Initiative) erscheinen nur, wenn auf
@@ -39,6 +40,7 @@ import { REGELN } from './daten/regeln.js';
 import { karteHtml } from './daten/regeln-render.js';
 import { textMitVerweisen, verlinkbar } from './daten/verweise.js';
 import { SETS, setsFuer, eintraegeVon } from './daten/sets.js';
+import { beuteHtml, bindeBeute } from './beute.js';
 
 /* ------------------------------------------------------------
    Gegnerstufen — aus der Tabelle „Gegner“ in daten/regeln.js
@@ -155,6 +157,7 @@ function zeichnen() {
       <a href="#tisch-festhalten">Festhalten</a>
       <a href="#tisch-notieren">Notieren</a>
       <a href="#tisch-erfinden">Erfinden</a>
+      <a href="#tisch-beute">Beute</a>
       <a href="#tisch-spick">Spickzettel</a>
       <a href="#tisch-hausregeln">Hausregeln</a>
     </div>
@@ -165,10 +168,12 @@ function zeichnen() {
       ${notierenHtml()}
     </div>
     ${erfindenHtml()}
+    ${beuteHtml({ id: 'tisch-beute' })}
     ${spickHtml()}
     ${hausregelnHtml()}`;
 
   binde(behaelter);
+  bindeBeute(behaelter);
 }
 
 /* ------------------------------------------------------------

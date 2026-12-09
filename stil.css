@@ -2020,3 +2020,64 @@ button.wert-kachel:active { background: rgba(201,143,42,0.18); border-top-color:
    (siehe :root) drucken Chrome und Edge sonst die Seitenränder
    dunkel. Betrifft den Kampf-Spickzettel und den Charakterbogen. */
 @media print { :root { color-scheme: light; } }
+
+/* ============================================================
+   BEUTE-GENERATOR (beute.js) — Spieltisch und Spielleitung → Tabellen
+   ============================================================
+   Oben die Probe als Kasten (nur die SL sieht das), darunter die
+   Ergebnis-Wahl und die Funde. Die Stufenfarben laufen von grau
+   (Plunder) bis violett (Sehr selten), wie man es aus Spielen kennt. */
+:root {
+  --stufe-0: #8f877c;
+  --stufe-1: #c9c1b3;
+  --stufe-2: #7fb26f;
+  --stufe-3: #5f9bd1;
+  --stufe-4: #b48ae0;
+}
+.beute-wahl { display: grid; gap: 10px; grid-template-columns: 1fr; }
+@media (min-width: 560px) { .beute-wahl { grid-template-columns: 1fr 1fr; } }
+.beute-wahl .feld { margin: 0; }
+.beute-stufe-hinweis { margin: 6px 0 12px; font-size: 13px; color: var(--text-leise); }
+
+.beute-probe {
+  margin: 0 0 14px; padding: 12px 14px; border-radius: var(--radius);
+  border: 1px dashed var(--messing); background: rgba(232,177,83,0.07);
+}
+.beute-probe-kopf { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin-bottom: 6px; }
+.beute-probe-kopf > span:first-child { font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--messing); }
+.beute-probe-kopf b { flex: 1 1 200px; min-width: 0; font-size: 17px; }
+.beute-sg {
+  padding: 3px 10px; border-radius: 999px; font-weight: 700; white-space: nowrap;
+  background: var(--messing); color: #17130c;
+}
+.beute-probe ul { margin: 0 0 10px; padding-left: 18px; font-size: 14px; line-height: 1.45; }
+.beute-folgen { display: grid; gap: 5px; }
+.beute-folgen div {
+  padding: 6px 10px; border-left: 3px solid var(--gruen); border-radius: 0 6px 6px 0;
+  background: var(--bg); font-size: 14px; line-height: 1.4;
+}
+.beute-folgen b { display: block; font-size: 12px; color: var(--text-leise); }
+.beute-folgen .mittel { border-left-color: var(--messing); }
+.beute-folgen .schlecht { border-left-color: var(--rost); }
+
+.beute-ergebnis-wahl { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; font-size: 13px; }
+.beute-ergebnis { margin-top: 14px; }
+.beute-preis { margin: 0 0 8px; padding: 8px 10px; border-radius: 8px; background: rgba(201,143,42,0.14); font-size: 14px; }
+.beute-liste { list-style: none; margin: 0; padding: 0; }
+.beute-liste li {
+  display: flex; gap: 10px; align-items: flex-start; padding: 9px 0;
+  border-top: 1px solid var(--linie);
+}
+.beute-liste li:first-child { border-top: none; }
+.beute-marke {
+  flex: 0 0 auto; min-width: 84px; padding: 2px 8px; border-radius: 999px; text-align: center;
+  font-size: 12px; font-weight: 700; border: 1px solid currentColor;
+}
+.beute-text { flex: 1; min-width: 0; font-size: 16px; line-height: 1.4; }
+.beute-spur { display: block; margin-top: 2px; font-size: 13px; color: var(--text-leise); font-style: italic; }
+.beute-liste .stufe-0 .beute-marke { color: var(--stufe-0); }
+.beute-liste .stufe-1 .beute-marke { color: var(--stufe-1); }
+.beute-liste .stufe-2 .beute-marke { color: var(--stufe-2); }
+.beute-liste .stufe-3 .beute-marke { color: var(--stufe-3); }
+.beute-liste .stufe-4 .beute-marke { color: var(--stufe-4); }
+.beute-probe-kopf b small { font-size: 13px; font-weight: 400; color: var(--text-leise); }
