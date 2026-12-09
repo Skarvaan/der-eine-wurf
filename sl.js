@@ -31,6 +31,7 @@ const WELT_ARTEN = {
   ort:        'Ort',
   person:     'Person',
   fraktion:   'Fraktion',
+  kreatur:    'Kreatur',
   geheimnis:  'Geheimnis',
   notiz:      'Notiz'
 };
@@ -651,6 +652,10 @@ async function fallAnlegen() {
    3  WELT
    ============================================================ */
 
+// Gegnerstufen, die „In die Szene“ an den Spieltisch weitergibt
+// (Schlüssel wie STUFEN in spieltisch.js, aus der Tabelle „Gegner“)
+const SZENE_STUFEN = ['schwach', 'normal', 'stark', 'monster'];
+
 // Filter „Welt (privat)“ nach Art (leer = alle). Lebt nur im Modul.
 let weltFilter = '';
 
@@ -700,12 +705,12 @@ function zeichneWelt(behaelter) {
       <div class="eintrag" data-id="${e.id}">
         <div class="eintrag-kopf">
           <h4>${sicher(e.titel || 'Ohne Titel')}</h4>
-          <span class="marke ${e.art === 'geheimnis' ? 'sl' : 'nsc'}">${WELT_ARTEN[e.art] || 'Notiz'}</span>
+          <span class="marke ${e.art === 'geheimnis' ? 'sl' : 'nsc'}">${WELT_ARTEN[e.art] || 'Notiz'}${e.stufe && SZENE_STUFEN.includes(e.stufe) ? ` · ${sicher(e.stufe[0].toUpperCase() + e.stufe.slice(1))}` : ''}</span>
         </div>
         <p>${textMitVerweisen(e.text || '')}</p>
         <div class="eintrag-fuss">
           <button type="button" class="knopf-klein" data-welt-aendern="${e.id}">Ändern</button>
-          ${e.art === 'person' ? `<button type="button" class="knopf-klein" data-welt-szene="${e.id}">In die Szene</button>` : ''}
+          ${e.art === 'person' || e.art === 'kreatur' ? `<button type="button" class="knopf-klein" data-welt-szene="${e.id}">In die Szene</button>` : ''}
           <button type="button" class="knopf-klein" data-weltbuch="${e.id}">Ins Weltbuch</button>
           <button type="button" class="knopf-klein" data-freigeben="${e.id}">An alle freigeben</button>
           <button type="button" class="knopf-klein knopf-gefahr" data-welt-weg="${e.id}">Löschen</button>
@@ -746,8 +751,15 @@ function zeichneWelt(behaelter) {
     const e = notizen.find(x => x.id === k.dataset.weltSzene);
     if (!e) return;
     const nr = notizen.filter(n => n.typ === 'nsc').reduce((m, n) => Math.max(m, n.nr || 0), 0) + 1;
-    const notiz = e.kurz || (e.text || '').split('\n')[0].slice(0, 160);
-    await SLNotizen.anlegen(gid, { typ: 'nsc', stufe: 'person', name: e.titel || 'Unbekannt', notiz, lp: null, lpMax: null, aus: false, nr });
+    const zeilenText = (e.text || '').split('\n');
+    // Bei Kreaturen gehört die Besonderheit mit auf den Spieltisch,
+    // die braucht man mitten im Kampf
+    const besonderheit = e.art === 'kreatur' ? zeilenText.find(z => z.startsWith('Besonderheit:')) : '';
+    const notiz = [e.kurz || zeilenText[0].slice(0, 160), besonderheit].filter(Boolean).join(' ');
+    // Kreaturen mit Gegnerstufe kommen mit Werten; lp/lpMax null heißt
+    // für den Spieltisch: LP aus der Gegnertabelle nehmen.
+    const stufe = SZENE_STUFEN.includes(e.stufe) ? e.stufe : 'person';
+    await SLNotizen.anlegen(gid, { typ: 'nsc', stufe, name: e.titel || 'Unbekannt', notiz, lp: null, lpMax: null, aus: false, nr });
     status(`${e.titel} steht jetzt auf dem Spieltisch bei NSC und Gegner`);
   }));
 
@@ -779,7 +791,8 @@ function zeichneWelt(behaelter) {
   // Achtung: data-weltbuch landet als dataset.weltbuch
   const BEREICH_ZU_ART = {
     ort: 'Länder und Orte', fraktion: 'Gruppen und Mächte',
-    geheimnis: 'Geschichte und Legenden', person: 'Sonstiges', notiz: 'Überblick'
+    geheimnis: 'Geschichte und Legenden', person: 'Sonstiges', notiz: 'Überblick',
+    kreatur: 'Wesen und Völker'
   };
   behaelter.querySelectorAll('[data-weltbuch]').forEach(k => k.addEventListener('click', async () => {
     const e = notizen.find(x => x.id === k.dataset.weltbuch);
@@ -822,7 +835,8 @@ function zeichneWelt(behaelter) {
  * Spielt ein Paket mit vorbereiteten Welteinträgen ein.
  * Format: { "paket": "Name", "eintraege": [ { "art": "person",
  * "titel": "…", "kurz": "ein Satz für den Spieltisch",
- * "text": "…" }, … ] }. art muss in WELT_ARTEN stehen, sonst
+ * "text": "…", "stufe": "stark" }, … ] }. stufe nur bei
+ * Kreaturen (schwach/normal/stark/monster), sonst weglassen. art muss in WELT_ARTEN stehen, sonst
  * wird es eine Notiz. Doppelte (gleiche Art und gleicher Titel)
  * werden übersprungen.
  *
@@ -848,6 +862,7 @@ async function paketEinspielen(roh) {
       typ: 'welt', art, titel,
       text: String(e.text || ''),
       kurz: String(e.kurz || ''),
+      ...(SZENE_STUFEN.includes(e.stufe) ? { stufe: e.stufe } : {}),
       reihe: i,
       paket: String(paket?.paket || '')
     });

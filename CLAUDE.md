@@ -341,9 +341,12 @@ text }] }` und legt daraus private Welteinträge in `sl` an (art aus
 `WELT_ARTEN`, `reihe` hält die Reihenfolge, gleiche Art + Titel wird
 übersprungen). **Solche Pakete gehören NIE ins Repo**: Kampagnenfiguren
 tragen Spoiler, das Repo ist öffentlich. Das Cirrusheim-Paket liegt
-bei der SL lokal (`cirrusheim-figuren-SL.json`). Personen haben den
-Knopf „In die Szene“: legt einen NSC (Person) mit `kurz` als Notiz auf
-dem Spieltisch an. Welt (privat) filtert nach Art.
+bei der SL lokal (`cirrusheim-figuren-SL.json`, `cirrusheim-welt-SL.json`).
+Personen und Kreaturen haben den Knopf „In die Szene“: legt einen NSC
+mit `kurz` als Notiz auf dem Spieltisch an. Kreaturen (Art `kreatur`)
+dürfen `stufe` (schwach/normal/stark/monster) tragen, dann kommen sie
+mit Gegnerwerten (lp null = LP aus der Tabelle „Gegner“) und ihrer
+Zeile „Besonderheit:“ in der Notiz. Welt (privat) filtert nach Art.
 
 ## SL ändert Charaktere (Spielleitung → Charaktere)
 

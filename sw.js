@@ -10,7 +10,7 @@
    Offline-Speicher mit (siehe speicher.js).
    ============================================================ */
 
-const VERSION = 'dew-v34';
+const VERSION = 'dew-v35';
 
 const DATEIEN = [
   './', './index.html', './spiel.html', './regelwerk.html', './kampf-spickzettel.html', './session-0.html', './stil.css',
