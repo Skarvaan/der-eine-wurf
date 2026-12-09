@@ -29,7 +29,8 @@ import { sicher, sitzung, status } from './app.js';
 import { beuteFuer } from './daten/sets.js';
 
 // Gemeinsamer Zustand für beide Stellen, an denen die Karte steht
-const zustand = { art: null, stufe: 'gewoehnlich', ergebnis: 'erfolg', funde: null };
+// menge: was am Tisch für die Menge gewürfelt wurde (leer = die App würfelt)
+const zustand = { art: null, stufe: 'gewoehnlich', ergebnis: 'erfolg', menge: '', funde: null };
 
 const ERGEBNISSE = [
   { schluessel: 'bonus',      kurz: '5+ drüber' },
@@ -74,14 +75,16 @@ function fundAus(daten, kat, stufenNr) {
 }
 
 /**
- * Würfelt Beute.
+ * Würfelt Beute. Ohne vorgabe würfelt die App auch die Menge.
  * Der erste Fund hat die gewählte Stufe (bei 5+ drüber eine
  * besser), alle weiteren eine darunter: Eine seltene Truhe ist
  * nicht bis oben voll mit Seltenem.
  */
-export function beuteWuerfeln(daten, art, stufenNr, ergebnis) {
+export function beuteWuerfeln(daten, art, stufenNr, ergebnis, vorgabe = null) {
   if (ergebnis === 'misserfolg') return { menge: 0, funde: [] };
-  const menge = wuerfleAusdruck(art.menge) + (ergebnis === 'bonus' ? 1 : 0);
+  // vorgabe = am Tisch gewürfelte Menge. Der Bonus (+1) kommt obendrauf.
+  const grund = vorgabe > 0 ? vorgabe : wuerfleAusdruck(art.menge);
+  const menge = grund + (ergebnis === 'bonus' ? 1 : 0);
   const hoechste = daten.STUFEN.length - 1;
   const funde = [];
   const schonDa = new Set();
@@ -171,6 +174,9 @@ function innenHtml() {
           ${ERGEBNISSE.map(e => `<button type="button" data-beute-ergebnis="${e.schluessel}"${zustand.ergebnis === e.schluessel ? ' class="aktiv"' : ''}>${e.kurz}</button>`).join('')}
         </div>
       </div>
+      ${art.menge !== '1' && zustand.ergebnis !== 'misserfolg' ? `
+      <label class="feld beute-menge"><span>Menge: Was zeigt der ${sicher(art.menge)}?${zustand.ergebnis === 'bonus' ? ' (+1 kommt automatisch dazu)' : ''}</span>
+        <input type="number" inputmode="numeric" min="1" max="${parseInt(art.menge.split(/W/i)[1], 10) * (parseInt(art.menge, 10) || 1) || 20}" data-beute="menge" value="${sicher(zustand.menge)}" placeholder="leer = die App würfelt"></label>` : ''}
       <button type="button" class="knopf knopf-haupt" data-beute="wuerfeln">Beute würfeln</button>
 
       ${zustand.funde ? ergebnisHtml(daten, art) : ''}
@@ -185,6 +191,7 @@ function ergebnisHtml(daten, art) {
   }
   return `
     <div class="beute-ergebnis">
+      <p class="beute-anzahl">${zustand.funde.menge} ${zustand.funde.menge === 1 ? 'Fund' : 'Funde'}${zustand.funde.vorgabe ? ` (gewürfelt ${zustand.funde.vorgabe}${ergebnis === 'bonus' ? ' + 1 Bonus' : ''})` : ''}</p>
       ${ergebnis === 'preis' ? `<p class="beute-preis"><b>Preis:</b> ${sicher(art.preis)}</p>` : ''}
       <ul class="beute-liste">
         ${funde.map(f => `<li class="stufe-${f.stufe}">
@@ -214,7 +221,7 @@ function binde(platz) {
   if (!daten) return;
 
   platz.querySelector('[data-beute="art"]')?.addEventListener('change', e => {
-    zustand.art = e.target.value; zustand.funde = null; neuZeichnen(platz);
+    zustand.art = e.target.value; zustand.menge = ''; zustand.funde = null; neuZeichnen(platz);
   });
   platz.querySelector('[data-beute="stufe"]')?.addEventListener('change', e => {
     zustand.stufe = e.target.value; zustand.funde = null; neuZeichnen(platz);
@@ -222,10 +229,12 @@ function binde(platz) {
   platz.querySelectorAll('[data-beute-ergebnis]').forEach(k => k.addEventListener('click', () => {
     zustand.ergebnis = k.dataset.beuteErgebnis; zustand.funde = null; neuZeichnen(platz);
   }));
+  // Nur merken, nicht neu zeichnen: sonst springt der Fokus beim Tippen weg
+  platz.querySelector('[data-beute="menge"]')?.addEventListener('input', e => { zustand.menge = e.target.value; });
   platz.querySelectorAll('[data-beute="wuerfeln"]').forEach(k => k.addEventListener('click', () => {
     const art = daten.ARTEN.find(a => a.schluessel === zustand.art) || daten.ARTEN[0];
     const stufenNr = Math.max(0, daten.STUFEN.findIndex(s => s.schluessel === zustand.stufe));
-    zustand.funde = { ergebnis: zustand.ergebnis, ...beuteWuerfeln(daten, art, stufenNr, zustand.ergebnis) };
+    zustand.funde = { ergebnis: zustand.ergebnis, vorgabe: parseInt(zustand.menge, 10) || null, ...beuteWuerfeln(daten, art, stufenNr, zustand.ergebnis, parseInt(zustand.menge, 10) || null) };
     neuZeichnen(platz);
     platz.querySelector('.beute-ergebnis')?.scrollIntoView({ block: 'nearest' });
   }));

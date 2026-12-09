@@ -651,10 +651,19 @@ async function fallAnlegen() {
    3  WELT
    ============================================================ */
 
+// Filter „Welt (privat)“ nach Art (leer = alle). Lebt nur im Modul.
+let weltFilter = '';
+
 function zeichneWelt(behaelter) {
-  const eintraege = notizen
-    .filter(n => n.typ === 'welt')
-    .sort((a, b) => (a.art || '').localeCompare(b.art || ''));
+  const alleWelt = notizen.filter(n => n.typ === 'welt');
+  // Nach Art, innerhalb der Art in der Reihenfolge eines Pakets
+  // (reihe), sonst nach Titel
+  const eintraege = alleWelt
+    .filter(n => !weltFilter || n.art === weltFilter)
+    .sort((a, b) => (a.art || '').localeCompare(b.art || '')
+      || (a.reihe ?? 999) - (b.reihe ?? 999)
+      || (a.titel || '').localeCompare(b.titel || ''));
+  const anzahl = (art) => alleWelt.filter(n => n.art === art).length;
 
   behaelter.innerHTML = `
     <div class="karte">
@@ -670,6 +679,23 @@ function zeichneWelt(behaelter) {
       <button type="button" class="knopf knopf-haupt" id="btn-welt-neu">Anlegen</button>
     </div>
 
+    <details class="karte welt-paket">
+      <summary><b>Vorbereitete Einträge einspielen</b> <span class="leise">(Paket-Datei, z. B. die Figuren einer Kampagne)</span></summary>
+      <p class="hinweis-schild">Ein Paket ist eine .json-Datei mit fertigen Einträgen. Sie liegt bewusst NICHT im öffentlichen Repo, weil sie Geheimnisse enthält. Alles landet nur hier bei dir und bleibt änderbar. Einträge mit gleichem Titel und gleicher Art werden übersprungen, zweimal einspielen schadet also nicht.</p>
+      <label class="feld"><span>Datei wählen</span>
+        <input type="file" id="welt-paket-datei" accept=".json,application/json"></label>
+      <div class="feld"><span>Oder den Inhalt der Datei hier einfügen</span>
+        <textarea id="welt-paket-text" rows="3" aria-label="Paket als Text"></textarea></div>
+      <button type="button" class="knopf" id="btn-welt-paket">Einspielen</button>
+    </details>
+
+    ${alleWelt.length ? `
+    <div class="untertabs welt-filter" role="tablist" aria-label="Nach Art filtern">
+      <button type="button" class="untertab ${weltFilter ? '' : 'aktiv'}" data-welt-filter="">Alle (${alleWelt.length})</button>
+      ${Object.entries(WELT_ARTEN).filter(([k]) => anzahl(k)).map(([k, b]) =>
+        `<button type="button" class="untertab ${weltFilter === k ? 'aktiv' : ''}" data-welt-filter="${k}">${b} (${anzahl(k)})</button>`).join('')}
+    </div>` : ''}
+
     ${eintraege.length ? `<div class="bogen-gitter">${eintraege.map(e => `
       <div class="eintrag" data-id="${e.id}">
         <div class="eintrag-kopf">
@@ -679,6 +705,7 @@ function zeichneWelt(behaelter) {
         <p>${textMitVerweisen(e.text || '')}</p>
         <div class="eintrag-fuss">
           <button type="button" class="knopf-klein" data-welt-aendern="${e.id}">Ändern</button>
+          ${e.art === 'person' ? `<button type="button" class="knopf-klein" data-welt-szene="${e.id}">In die Szene</button>` : ''}
           <button type="button" class="knopf-klein" data-weltbuch="${e.id}">Ins Weltbuch</button>
           <button type="button" class="knopf-klein" data-freigeben="${e.id}">An alle freigeben</button>
           <button type="button" class="knopf-klein knopf-gefahr" data-welt-weg="${e.id}">Löschen</button>
@@ -696,6 +723,33 @@ function zeichneWelt(behaelter) {
     $('welt-titel').value = ''; $('welt-text').value = '';
     status('angelegt');
   });
+
+  // Achtung: data-welt-filter landet als dataset.weltFilter
+  behaelter.querySelectorAll('[data-welt-filter]').forEach(k => k.addEventListener('click', () => {
+    weltFilter = k.dataset.weltFilter;
+    zeichnen();
+  }));
+
+  // Paket einspielen (Datei oder eingefügter Text)
+  $('btn-welt-paket').addEventListener('click', async () => {
+    const datei = $('welt-paket-datei').files?.[0];
+    const roh = datei ? await datei.text() : $('welt-paket-text').value;
+    if (!roh.trim()) { status('erst eine Datei wählen oder Text einfügen'); return; }
+    await paketEinspielen(roh);
+  });
+
+  // Person aus der Vorbereitung auf den Spieltisch holen. Kopie als
+  // NSC (Person ohne Kampfwerte) mit der Kurzbeschreibung als Notiz;
+  // der Welteintrag mit allen Geheimnissen bleibt, wie er ist.
+  // Achtung: data-welt-szene landet als dataset.weltSzene
+  behaelter.querySelectorAll('[data-welt-szene]').forEach(k => k.addEventListener('click', async () => {
+    const e = notizen.find(x => x.id === k.dataset.weltSzene);
+    if (!e) return;
+    const nr = notizen.filter(n => n.typ === 'nsc').reduce((m, n) => Math.max(m, n.nr || 0), 0) + 1;
+    const notiz = e.kurz || (e.text || '').split('\n')[0].slice(0, 160);
+    await SLNotizen.anlegen(gid, { typ: 'nsc', stufe: 'person', name: e.titel || 'Unbekannt', notiz, lp: null, lpMax: null, aus: false, nr });
+    status(`${e.titel} steht jetzt auf dem Spieltisch bei NSC und Gegner`);
+  }));
 
   // Achtung: data-welt-weg landet in JavaScript als dataset.weltWeg
   behaelter.querySelectorAll('[data-welt-weg]').forEach(k => k.addEventListener('click', async () => {
@@ -746,7 +800,9 @@ function zeichneWelt(behaelter) {
     const kasten = behaelter.querySelector(`.eintrag[data-id="${e.id}"]`);
     kasten.innerHTML = `
       <label class="feld"><span>Titel</span><input type="text" class="b-titel" value="${sicher(e.titel || '')}"></label>
-      <div class="feld"><span>Text</span>${verlinkbar(`<textarea class="b-text" rows="5" aria-label="Text">${sicher(e.text || '')}</textarea>`)}</div>
+      ${e.art === 'person' ? `<label class="feld"><span>Kurz (steht auf dem Spieltisch, wenn du die Person in die Szene holst)</span>
+        <input type="text" class="b-kurz" value="${sicher(e.kurz || '')}"></label>` : ''}
+      <div class="feld"><span>Text</span>${verlinkbar(`<textarea class="b-text" rows="10" aria-label="Text">${sicher(e.text || '')}</textarea>`)}</div>
       <div style="display:flex;gap:8px">
         <button type="button" class="knopf knopf-haupt b-ok">Speichern</button>
         <button type="button" class="knopf b-ab">Abbrechen</button>
@@ -754,11 +810,50 @@ function zeichneWelt(behaelter) {
     kasten.querySelector('.b-ok').addEventListener('click', async () => {
       await SLNotizen.aendern(gid, e.id, {
         titel: kasten.querySelector('.b-titel').value.trim(),
-        text:  kasten.querySelector('.b-text').value.trim()
+        text:  kasten.querySelector('.b-text').value.trim(),
+        ...(kasten.querySelector('.b-kurz') ? { kurz: kasten.querySelector('.b-kurz').value.trim() } : {})
       });
     });
     kasten.querySelector('.b-ab').addEventListener('click', zeichnen);
   }));
+}
+
+/**
+ * Spielt ein Paket mit vorbereiteten Welteinträgen ein.
+ * Format: { "paket": "Name", "eintraege": [ { "art": "person",
+ * "titel": "…", "kurz": "ein Satz für den Spieltisch",
+ * "text": "…" }, … ] }. art muss in WELT_ARTEN stehen, sonst
+ * wird es eine Notiz. Doppelte (gleiche Art und gleicher Titel)
+ * werden übersprungen.
+ *
+ * Warum eine Datei und keine Daten im Repo: Kampagnenfiguren
+ * tragen Geheimnisse (Täter, Pläne), und alles im Repo ist
+ * öffentlich abrufbar. In "sl" lesen laut firestore.rules nur
+ * die SL.
+ */
+async function paketEinspielen(roh) {
+  let paket;
+  try { paket = JSON.parse(roh); } catch { status('Das ist kein gültiges Paket (JSON-Fehler)'); return; }
+  const liste = Array.isArray(paket) ? paket : paket?.eintraege;
+  if (!Array.isArray(liste) || !liste.length) { status('Im Paket stehen keine Einträge'); return; }
+  const schonDa = new Set(notizen.filter(n => n.typ === 'welt').map(n => `${n.art}|${(n.titel || '').trim().toLowerCase()}`));
+  let neu = 0, doppelt = 0;
+  for (const [i, e] of liste.entries()) {
+    const art = WELT_ARTEN[e?.art] ? e.art : 'notiz';
+    const titel = String(e?.titel || '').trim();
+    const schluessel = `${art}|${titel.toLowerCase()}`;
+    if (!titel || schonDa.has(schluessel)) { doppelt++; continue; }
+    schonDa.add(schluessel);
+    await SLNotizen.anlegen(gid, {
+      typ: 'welt', art, titel,
+      text: String(e.text || ''),
+      kurz: String(e.kurz || ''),
+      reihe: i,
+      paket: String(paket?.paket || '')
+    });
+    neu++;
+  }
+  status(`${neu} Einträge angelegt${doppelt ? `, ${doppelt} schon vorhanden` : ''}`);
 }
 
 /* ============================================================

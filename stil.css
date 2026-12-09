@@ -2081,3 +2081,5 @@ button.wert-kachel:active { background: rgba(201,143,42,0.18); border-top-color:
 .beute-liste .stufe-3 .beute-marke { color: var(--stufe-3); }
 .beute-liste .stufe-4 .beute-marke { color: var(--stufe-4); }
 .beute-probe-kopf b small { font-size: 13px; font-weight: 400; color: var(--text-leise); }
+.beute-menge { margin: 0 0 10px; max-width: 340px; }
+.beute-anzahl { margin: 0 0 6px; font-size: 13px; color: var(--text-leise); }

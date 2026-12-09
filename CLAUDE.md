@@ -325,13 +325,25 @@ Spielleitung → Tabellen dieselbe Karte: Art des Lootens
 Strandgut) und Stufe (Plunder bis Sehr selten). Oben steht die Probe
 mit SG (Grund-SG der Art + Verschiebung der Stufe, 10 bis 25),
 Vorteil/Nachteil und was jedes der vier Ergebnisse bringt. Die SL
-tippt das Ergebnis am Tisch an und würfelt die Funde: der erste in der
+tippt das Ergebnis am Tisch an, trägt die gewürfelte Menge ein (leer = App würfelt, Bonus +1 kommt dazu) und würfelt die Funde: der erste in der
 gewählten Stufe, der Rest eine darunter. Daten kommen aus dem Set
 (`beute` in `daten/sets.js`, `beuteFuer()`), bisher nur Cirrusheim.
 Zustand nur im Modul, nichts in Firestore. „Für alle festhalten“
 füllt das Formular auf dem Spieltisch vor (Ereignis
 `beute-festhalten` wechselt die Zone). Beute-Dateien sind öffentlich:
 keine Spoiler.
+
+## Pakete: vorbereitete Welteinträge (Kampagnenfiguren)
+
+Spielleitung → Welt (privat) → „Vorbereitete Einträge einspielen“
+liest eine .json-Datei `{ paket, eintraege: [{ art, titel, kurz,
+text }] }` und legt daraus private Welteinträge in `sl` an (art aus
+`WELT_ARTEN`, `reihe` hält die Reihenfolge, gleiche Art + Titel wird
+übersprungen). **Solche Pakete gehören NIE ins Repo**: Kampagnenfiguren
+tragen Spoiler, das Repo ist öffentlich. Das Cirrusheim-Paket liegt
+bei der SL lokal (`cirrusheim-figuren-SL.json`). Personen haben den
+Knopf „In die Szene“: legt einen NSC (Person) mit `kurz` als Notiz auf
+dem Spieltisch an. Welt (privat) filtert nach Art.
 
 ## SL ändert Charaktere (Spielleitung → Charaktere)
 
