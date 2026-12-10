@@ -89,31 +89,63 @@ export function textMitVerweisen(roh) {
   return verweiseErsetzen(maskiert(roh));
 }
 
+/* Überschriften der farbigen Kästen in feldTextHtml(). Schlüssel
+   sind die Stile, die stilVon() liefert (FELD_STIL in sl.js). */
+const KASTEN_TITEL = {
+  vorlesen: 'Zum Vorlesen',
+  kampf:    'Im Kampf',
+  gut:      'Ohne Töten',
+  geheim:   'Nur für die Spielleitung',
+  tipp:     'Am Tisch',
+  nutzen:   'Gut für'
+};
+
 /**
- * Text mit Zeilen „Feld: Inhalt“ als Tabelle (dl.welt-felder),
- * freie Absätze an ihrer Stelle dazwischen. Benutzt von Welt
- * (privat) in sl.js und vom Weltbuch in geteilt.js, damit Preis-
- * listen und Steckbriefe auf einen Blick lesbar sind.
+ * Text mit Zeilen „Feld: Inhalt“ im Stil eines Regelbuchs.
+ * Benutzt von Welt (privat) in sl.js und vom Weltbuch in geteilt.js.
+ *
+ * - Normale Felder: „**Feld.** Inhalt“ als Absatz, wie in einem
+ *   Werteblock. Liest sich schneller als eine zweispaltige Tabelle
+ *   und lässt lange Texte nicht in eine schmale Spalte quetschen.
+ * - Felder mit Stil (stilVon(name) → 'geheim' | 'kampf' | 'gut' |
+ *   'vorlesen' | 'tipp'): aufeinanderfolgende gleiche landen in einem
+ *   farbigen Kasten mit Überschrift, so springt „Nur für die SL“
+ *   sofort ins Auge.
+ * - Viele kurze Felder ohne Stil (Preislisten, Löhne): als Liste mit
+ *   Punktlinie zwischen Name und Wert, wie eine Speisekarte.
+ * - Freie Absätze bleiben an ihrer Stelle.
  * Mit weniger als zwei Feldzeilen bleibt es ein normaler Absatz.
- * stilVon(feldname) → Zusatzklasse („feld-geheim“ …) oder ''.
  */
 export function feldTextHtml(roh, stilVon = () => '') {
   const zeilen = String(roh || '').split('\n').filter(z => z.trim()).map(zeile => {
-    const t = zeile.match(/^([A-ZÄÖÜ0-9][^:]{0,40}):\s+(.+)$/);
-    return t ? { name: t[1].trim(), wert: t[2].trim() } : { absatz: zeile.trim() };
+    const t = zeile.match(/^([A-ZÄÖÜ0-9„][^:]{0,60}):\s+(.+)$/);
+    return t ? { name: t[1].trim(), wert: t[2].trim(), stil: stilVon(t[1].trim()) || '' } : { absatz: zeile.trim() };
   });
-  if (zeilen.filter(z => z.name).length < 2) return `<p class="welt-absatz">${textMitVerweisen(roh || '')}</p>`;
-  let html = '', offen = false;
+  const felder = zeilen.filter(z => z.name);
+  if (felder.length < 2) return `<div class="buch"><p class="buch-absatz">${textMitVerweisen(roh || '')}</p></div>`;
+
+  // Preisliste? Mindestens drei Felder, alle kurz und ohne Stil
+  const liste = felder.length >= 3 && felder.every(f => !f.stil && f.wert.length <= 60);
+
+  // In Blöcke gleicher Sorte zerlegen: absatz | liste | feld | kasten:stil
+  const bloecke = [];
   zeilen.forEach(z => {
-    if (z.name) {
-      if (!offen) { html += '<dl class="welt-felder">'; offen = true; }
-      html += `<div class="${stilVon(z.name)}"><dt>${maskiert(z.name)}</dt><dd>${textMitVerweisen(z.wert)}</dd></div>`;
-    } else {
-      if (offen) { html += '</dl>'; offen = false; }
-      html += `<p class="welt-absatz">${textMitVerweisen(z.absatz)}</p>`;
-    }
+    const sorte = z.absatz ? 'absatz' : liste ? 'liste' : z.stil ? 'kasten:' + z.stil : 'feld';
+    const letzter = bloecke[bloecke.length - 1];
+    if (letzter && letzter.sorte === sorte && sorte !== 'absatz') letzter.zeilen.push(z);
+    else bloecke.push({ sorte, zeilen: [z] });
   });
-  return html + (offen ? '</dl>' : '');
+
+  // Im Kasten „Ohne Töten“ muss nicht noch einmal „Ohne Töten.“ stehen
+  const feld = (z, titel = '') => `<p class="buch-feld">${z.name === titel || z.name === 'SL' ? '' : `<b class="buch-name">${maskiert(z.name)}.</b> `}${textMitVerweisen(z.wert)}</p>`;
+  return `<div class="buch">${bloecke.map(b => {
+    if (b.sorte === 'absatz') return `<p class="buch-absatz">${textMitVerweisen(b.zeilen[0].absatz)}</p>`;
+    if (b.sorte === 'liste') return `<ul class="buch-liste">${b.zeilen.map(z =>
+      `<li><span class="buch-liste-name">${maskiert(z.name)}</span><span class="buch-liste-punkte" aria-hidden="true"></span><span class="buch-liste-wert">${textMitVerweisen(z.wert)}</span></li>`).join('')}</ul>`;
+    if (b.sorte === 'feld') return b.zeilen.map(feld).join('');
+    const stil = b.sorte.slice(7);
+    return `<aside class="buch-kasten kasten-${stil}"><h5>${KASTEN_TITEL[stil] || ''}</h5>${b.zeilen.map(z => feld(z, KASTEN_TITEL[stil])).join('')}</aside>`;
+  }).join('')}</div>`;
 }
 
 /* ------------------------------------------------------------

@@ -2263,3 +2263,163 @@ button.wert-kachel:active { background: rgba(201,143,42,0.18); border-top-color:
 .reit-wo { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: auto; padding-top: 8px; border-top: 1px dashed var(--linie); font-size: 13px; }
 .reit-wo .plan-chip { min-height: 36px; font-size: 14px; padding: 4px 10px; }
 .reit-wo-titel { font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-leise); }
+
+/* ============================================================
+   BUCHSTIL — Welt (privat), Weltbuch, Werteblöcke
+   ============================================================
+   Vorbild sind Seiten aus einem Regelbuch: Titel in Cinzel, ein
+   Untertitel in Kursiv, darunter eine Trennlinie, die sich nach
+   rechts verjüngt (wie unter einem Monster-Werteblock). Felder
+   stehen als „Feld. Inhalt“ im Fließtext statt in einer Tabelle,
+   Besonderes steht in farbigen Kästen mit Überschrift. Farbe
+   und Symbol der Art helfen beim Überfliegen einer langen Liste.
+   Alles rein in CSS, keine Bilder. */
+:root {
+  --buch-papier:   rgba(232,220,192,0.045);   /* Hauch Pergament auf dunklem Grund */
+  --buch-vorlesen: #c9b78f;                    /* Vorlesekasten: warmes Pergament */
+  --art-farbe:     var(--eisen);
+}
+.buch-blatt {
+  --art-farbe: var(--text-leise);
+  position: relative;
+  padding: 16px 16px 12px;
+  border: 1px solid var(--linie); border-top: 3px solid var(--art-farbe);
+  border-radius: 6px 6px 10px 10px;
+  background:
+    radial-gradient(120% 60% at 0% 0%, color-mix(in srgb, var(--art-farbe) 9%, transparent), transparent 70%),
+    linear-gradient(180deg, var(--buch-papier), transparent 140px),
+    var(--flaeche-hoch);
+  box-shadow: 0 1px 0 rgba(255,255,255,0.03) inset, 0 6px 18px rgba(0,0,0,0.25);
+}
+.buch-blatt.art-kreatur   { --art-farbe: var(--rost); }
+.buch-blatt.art-person    { --art-farbe: var(--messing); }
+.buch-blatt.art-ort       { --art-farbe: var(--feld-vorlesen); }
+.buch-blatt.art-fraktion  { --art-farbe: var(--feld-gut); }
+.buch-blatt.art-geheimnis { --art-farbe: var(--feld-geheim); }
+.buch-blatt.art-notiz     { --art-farbe: var(--text-leise); }
+.buch-blatt.buch-welt     { --art-farbe: var(--weltbuch); border-left-width: 1px; }
+
+.blatt-kopf { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }
+.blatt-symbol {
+  flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px;
+  color: var(--art-farbe);
+  background: linear-gradient(145deg, color-mix(in srgb, var(--art-farbe) 22%, transparent), color-mix(in srgb, var(--art-farbe) 5%, transparent));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--art-farbe) 35%, transparent);
+}
+.blatt-symbol .symbol { width: 22px; height: 22px; }
+.blatt-titel { min-width: 0; flex: 1; }
+.blatt-titel h4, .buch-welt .eintrag-kopf h4 {
+  margin: 0; font-family: 'Cinzel', var(--schrift-kopf, serif); font-size: 20px; font-weight: 700;
+  line-height: 1.2; color: var(--messing-hell); letter-spacing: 0.01em;
+}
+.blatt-unter { margin: 2px 0 0 !important; font-size: 14px !important; font-style: italic; color: var(--text-leise); white-space: normal !important; }
+.blatt-frei { color: var(--blau-hell); font-style: normal; }
+.blatt-kurz {
+  margin: 4px 0 2px !important; font-size: 16px !important; line-height: 1.45; font-style: italic;
+  color: var(--text); white-space: normal !important;
+}
+.buch-blatt .welt-ebenen { margin: 2px 0 4px !important; }
+
+/* Trennlinie, die sich nach rechts verjüngt */
+.buch-trenner {
+  height: 5px; margin: 10px 0;
+  background: linear-gradient(90deg, var(--art-farbe), color-mix(in srgb, var(--art-farbe) 25%, transparent));
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+  opacity: 0.85;
+}
+
+/* Werteblock: vier Kästchen wie auf einem Monsterbogen */
+.blatt-werte { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.blatt-werte > div {
+  text-align: center; padding: 6px 4px; border-radius: 8px; min-width: 0;
+  background: rgba(0,0,0,0.22); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--art-farbe) 35%, transparent);
+}
+.blatt-werte small { display: block; font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-leise); }
+.blatt-werte b { display: block; font-family: 'Cinzel', serif; font-size: 20px; color: var(--text); font-variant-numeric: tabular-nums; }
+.blatt-vermerk { margin: 6px 0 0 !important; font-size: 13px !important; text-align: center; color: var(--text-leise); font-style: italic; }
+
+/* Text im Buchstil */
+.buch { display: grid; gap: 6px; }
+.buch p { margin: 0; white-space: normal; }
+.buch-feld { font-size: 15px; line-height: 1.5; }
+.buch-name { font-style: italic; font-weight: 700; color: var(--messing-hell); }
+.buch-absatz { font-size: 15px; line-height: 1.55; white-space: pre-line !important; }
+
+/* Kästen: farbiger Rand links, Überschrift in Kapitälchen */
+.buch-kasten {
+  --kasten: var(--text-leise);
+  margin: 4px 0; padding: 8px 12px 10px; border-radius: 0 8px 8px 0;
+  border-left: 3px solid var(--kasten);
+  background: color-mix(in srgb, var(--kasten) 9%, transparent);
+  display: grid; gap: 4px;
+}
+.buch-kasten h5 {
+  margin: 0 0 2px; font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--kasten);
+}
+.buch-kasten .buch-name { color: var(--kasten); }
+.kasten-geheim   { --kasten: var(--feld-geheim); }
+.kasten-kampf    { --kasten: var(--feld-kampf); }
+.kasten-gut      { --kasten: var(--feld-gut); }
+.kasten-tipp     { --kasten: var(--text-leise); }
+.kasten-nutzen   { --kasten: var(--feld-vorlesen); }
+/* Vorlesetext wie in einem Abenteuerband: Pergament-Kasten, kursiv */
+.kasten-vorlesen {
+  --kasten: var(--buch-vorlesen);
+  border-left: none; border-radius: 8px;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--buch-vorlesen) 35%, transparent);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--buch-vorlesen) 13%, transparent), color-mix(in srgb, var(--buch-vorlesen) 6%, transparent));
+}
+.kasten-vorlesen .buch-feld { font-style: italic; font-size: 16px; }
+.kasten-vorlesen .buch-name { display: none; }   /* „Spielertext.“ vor jedem Satz stört beim Vorlesen */
+
+/* Preislisten: Name, Punktlinie, Wert */
+.buch-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.buch-liste li { display: flex; align-items: baseline; gap: 6px; font-size: 15px; line-height: 1.45; padding: 3px 0; }
+.buch-liste-name { min-width: 0; flex: 0 1 auto; }
+.buch-liste li { flex-wrap: nowrap; }
+.buch-liste-punkte { flex: 1 1 16px; min-width: 16px; border-bottom: 2px dotted color-mix(in srgb, var(--art-farbe) 45%, var(--linie)); transform: translateY(-4px); }
+.buch-liste-wert { flex: 0 1 auto; max-width: 48%; text-align: right; font-weight: 600; color: var(--messing-hell); }
+
+/* Weltbuch: Initiale beim ersten Absatz, wie im Buch */
+.buch-welt .buch > .buch-absatz:first-child::first-letter {
+  float: left; font-family: 'Cinzel', serif; font-size: 44px; line-height: 0.9;
+  padding: 4px 8px 0 0; color: var(--weltbuch);
+}
+.buch-welt .eintrag-kopf { margin-bottom: 0; }
+
+/* Fuß: ruhiger, Löschen rechts */
+.blatt-fuss { border-top: 1px solid var(--linie); margin-top: 12px !important; padding-top: 10px !important; }
+.blatt-fuss .blatt-weg { margin-left: auto; }
+.knopf-szene { border-color: var(--messing) !important; color: var(--messing-hell) !important; }
+
+@media (max-width: 480px) {
+  .blatt-werte { grid-template-columns: repeat(2, 1fr); }
+  .buch-blatt { padding: 14px 12px 10px; }
+  .blatt-titel h4 { font-size: 18px; }
+}
+
+/* ============================================================
+   KARTENKÖPFE IM BUCHSTIL — gilt für alle Karten (Bogen, SL,
+   Gemeinsam). Überschrift in Cinzel statt Großbuchstaben-Etikett,
+   darunter die verjüngte Messinglinie statt einer grauen Linie.
+   So wirkt jede Karte wie ein Abschnitt in einem Regelbuch, und
+   man findet beim Scrollen die Überschriften schneller.
+   ============================================================ */
+.karte-kopf { position: relative; border-bottom: none; padding-bottom: 12px; }
+.karte-kopf::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 4px;
+  background: linear-gradient(90deg, var(--messing), rgba(201,143,42,0.12) 75%, transparent);
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+.karte-kopf h2 {
+  font-family: var(--schrift-kopf); font-size: 18px; font-weight: 700;
+  letter-spacing: 0.03em; text-transform: none; color: var(--messing-hell);
+}
+.karte-geteilt .karte-kopf::after { background: linear-gradient(90deg, var(--blau-hell), rgba(123,184,174,0.12) 75%, transparent); }
+
+/* Name der Figur oben auf dem Bogen: groß wie ein Kapitelanfang */
+#bogen-zustand .karte-kopf h2 { font-size: 26px; line-height: 1.15; }
+
+/* Eintragsüberschriften in Gemeinsam (Journal, Indizien, Orte):
+   gleiche Schrift wie im Buch, damit alles aus einem Guss wirkt */
+.eintrag-kopf h4 { font-family: var(--schrift-kopf); font-size: 17px; color: var(--messing-hell); }

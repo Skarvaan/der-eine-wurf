@@ -356,6 +356,15 @@ Einträge, die eine ältere App-Fassung als „Notiz“ abgelegt hat, in
 ihre richtige Art um (Schlüssel Art + Titel, Text bleibt unangetastet).
 Art und Stufe lassen sich auch unter „Ändern“ setzen.
 
+**Buchstil** (Abschnitt „BUCHSTIL“ in stil.css): Welt (privat) und
+Weltbuch-Einträge sind `.buch-blatt` mit Symbol je Art (`ART_SYMBOL`
+in sl.js), Untertitel, verjüngter Trennlinie `.buch-trenner` und
+Werteblock `.blatt-werte`. `feldTextHtml()` macht aus „Feld: Inhalt“
+Absätze „**Feld.** Inhalt“, farbige `.buch-kasten` für gestylte Felder
+(Überschriften in `KASTEN_TITEL`, verweise.js) und bei vielen kurzen
+Feldern eine Preisliste mit Punktlinie (`.buch-liste`). Alle
+`.karte-kopf h2` stehen in Cinzel mit verjüngter Messinglinie.
+
 **Stadtplan und Reittiere** (`stadtplan.js`, nur wenn das Set `ebenen`
 hat, siehe `ebenenFuer()` in daten/sets.js): Umschalter „Einträge |
 Stadtplan | Reittiere“ über Welt (privat). Der Plan stapelt die Ebenen

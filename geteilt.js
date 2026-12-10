@@ -586,12 +586,13 @@ function eintrag(e) {
   const darfAendern = sitzung.istSL || (e.typ === 'journal' && e.autorUid === sitzung.nutzer.uid);
 
   return `
-    <div class="eintrag ${istNeu(e) ? 'ist-neu' : ''}" data-id="${e.id}">
+    <div class="eintrag ${e.typ === 'welt' ? 'buch-blatt buch-welt' : ''} ${istNeu(e) ? 'ist-neu' : ''}" data-id="${e.id}">
       <div class="eintrag-kopf">
         <h4>${sicher(e.titel || 'Ohne Titel')}</h4>
         ${istNeu(e) ? '<span class="marke neu">neu</span>' : ''}
-        <span class="marke ${e.typ}">${TYP_BEZEICHNUNG[e.typ] || e.typ}</span>
+        ${e.typ === 'welt' ? '' : `<span class="marke ${e.typ}">${TYP_BEZEICHNUNG[e.typ] || e.typ}</span>`}
       </div>
+      ${e.typ === 'welt' ? '<div class="buch-trenner" aria-hidden="true"></div>' : ''}
       ${e.typ === 'welt' && aktiverTyp !== 'welt' ? `<p class="leise eintrag-bereich">Weltbuch · ${sicher(bereichVon(e))}</p>` : ''}
       ${e.bild ? `<img src="${sicher(e.bild)}" alt="" style="max-width:100%;border-radius:8px;margin-bottom:8px">` : ''}
       ${e.typ === 'welt' ? feldTextHtml(e.text) : `<p>${textMitVerweisen(e.text || '')}</p>`}

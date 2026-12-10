@@ -28,6 +28,7 @@ import { druckeCharaktere } from './druckbogen.js';
 import { ATTRIBUTE, FERTIGKEITEN, wertZeile, bindeHilfe } from './daten/werte.js';
 import { textMitVerweisen, verlinkbar, feldTextHtml } from './daten/verweise.js';
 import { REGELN } from './daten/regeln.js';
+import { symbol } from './daten/regeln-render.js';
 
 const WELT_ARTEN = {
   ort:        'Ort',
@@ -676,11 +677,17 @@ const GEGNER_WERTE = (() => {
    so an den Tisch. */
 const FELD_STIL = {
   'Besonderheit': 'kampf', 'Proben': 'kampf', 'Kann': 'kampf',
-  'Ohne Töten': 'gut', 'Gut für': 'gut',
+  'Ohne Töten': 'gut', 'Gut für': 'nutzen',
   'Verschweigt': 'geheim', 'Geheimnis': 'geheim', 'Geheim': 'geheim', 'Wahrheit': 'geheim',
   'SL': 'geheim', 'Im Fall Lenz': 'geheim', 'Später': 'geheim', 'Wenn niemand eingreift': 'geheim',
-  'Spielertext': 'vorlesen', 'Am Tisch': 'tipp'
+  'Spielertext': 'vorlesen', 'Am Tisch': 'tipp',
+  'Wo': '', 'Haken': 'kampf', 'Gefahr': 'kampf', 'Versteckt': 'geheim', 'Lösung': 'geheim', 'Hilfe': 'tipp'
 };
+
+/* Symbol je Art (Pfade aus daten/regeln-render.js), für den Kopf
+   der Karte. Hilft beim Überfliegen: Schädel-Gefühl für Kreaturen,
+   Karte für Orte, Schlüssel für Geheimnisse. */
+const ART_SYMBOL = { ort: 'karte', person: 'person', fraktion: 'gruppe', kreatur: 'auge', geheimnis: 'schluessel', notiz: 'feder' };
 
 /** „40, ist zweimal pro Runde dran“ → „ist zweimal pro Runde dran“,
     „fällt beim ersten Treffer“ bleibt, „15“ → leer */
@@ -699,31 +706,41 @@ function ebenenMarken(e) {
 
 function weltKarteHtml(e) {
   const stufe = SZENE_STUFEN.includes(e.stufe) ? GEGNER_WERTE[e.stufe] : null;
+  const art = WELT_ARTEN[e.art] ? e.art : 'notiz';
+  // Untertitel wie in einem Monsterbuch: „Kreatur, Stark“
+  // „Nimbus · Nebelhund“: Vorsilbe in den Untertitel, Name groß
+  const teile = String(e.titel || '').split(/\s+[·–]\s+/);
+  const name = teile.length > 1 ? teile.slice(1).join(' · ') : (e.titel || 'Ohne Titel');
+  const vorsilbe = teile.length > 1 ? teile[0] : '';
+  const unter = [vorsilbe, WELT_ARTEN[art], stufe?.name].filter(Boolean).join(', ');
   return `
-    <article class="eintrag welt-karte art-${sicher(e.art || 'notiz')}" data-id="${e.id}">
-      <div class="eintrag-kopf">
-        <h4>${sicher(e.titel || 'Ohne Titel')}</h4>
-        <span class="marke ${e.art === 'geheimnis' ? 'sl' : 'nsc'}">${WELT_ARTEN[e.art] || 'Notiz'}</span>
-      </div>
-      ${e.kurz ? `<p class="welt-kurz">${sicher(e.kurz)}</p>` : ''}
+    <article class="eintrag welt-karte buch-blatt art-${art}" data-id="${e.id}">
+      <header class="blatt-kopf">
+        <span class="blatt-symbol">${symbol(ART_SYMBOL[art] || 'feder')}</span>
+        <div class="blatt-titel">
+          <h4>${sicher(name)}</h4>
+          <p class="blatt-unter">${sicher(unter)}${e.freigegeben ? ' <span class="blatt-frei">· freigegeben</span>' : ''}</p>
+        </div>
+      </header>
       ${ebenenMarken(e)}
+      ${e.kurz ? `<p class="blatt-kurz">${sicher(e.kurz)}</p>` : ''}
+      <div class="buch-trenner" aria-hidden="true"></div>
       ${stufe ? `
-      <div class="welt-werte" aria-label="Kampfwerte">
-        <span class="welt-stufe stufe-${sicher(e.stufe)}">${sicher(stufe.name)}</span>
-        <span><small>VT</small>${sicher(stufe.vt)}</span>
-        <span><small>Angriff</small>${sicher(stufe.angriff)}</span>
-        <span><small>Schaden</small>${sicher(stufe.schaden)}</span>
-        <span><small>LP</small>${Number.isNaN(parseInt(stufe.lp, 10)) ? 1 : parseInt(stufe.lp, 10)}</span>
-        ${lpVermerk(stufe.lp) ? `<span class="welt-vermerk">${sicher(lpVermerk(stufe.lp))}</span>` : ''}
-      </div>` : ''}
-      ${feldTextHtml(e.text, name => FELD_STIL[name] ? 'feld-' + FELD_STIL[name] : '')}
-      <div class="eintrag-fuss">
+      <div class="blatt-werte stufe-${sicher(e.stufe)}" aria-label="Kampfwerte">
+        <div><small>VT</small><b>${sicher(stufe.vt)}</b></div>
+        <div><small>Angriff</small><b>${sicher(stufe.angriff)}</b></div>
+        <div><small>Schaden</small><b>${sicher(stufe.schaden)}</b></div>
+        <div><small>LP</small><b>${Number.isNaN(parseInt(stufe.lp, 10)) ? 1 : parseInt(stufe.lp, 10)}</b></div>
+      </div>
+      ${lpVermerk(stufe.lp) ? `<p class="blatt-vermerk">${sicher(lpVermerk(stufe.lp))}</p>` : ''}
+      <div class="buch-trenner" aria-hidden="true"></div>` : ''}
+      ${feldTextHtml(e.text, name => FELD_STIL[name] || '')}
+      <div class="eintrag-fuss blatt-fuss">
         <button type="button" class="knopf-klein" data-welt-aendern="${e.id}">Ändern</button>
-        ${e.art === 'person' || e.art === 'kreatur' ? `<button type="button" class="knopf-klein" data-welt-szene="${e.id}">In die Szene</button>` : ''}
+        ${e.art === 'person' || e.art === 'kreatur' ? `<button type="button" class="knopf-klein knopf-szene" data-welt-szene="${e.id}">In die Szene</button>` : ''}
         <button type="button" class="knopf-klein" data-weltbuch="${e.id}">Ins Weltbuch</button>
-        <button type="button" class="knopf-klein" data-freigeben="${e.id}">An alle freigeben</button>
-        <button type="button" class="knopf-klein knopf-gefahr" data-welt-weg="${e.id}">Löschen</button>
-        ${e.freigegeben ? '<span class="marke journal">bereits freigegeben</span>' : ''}
+        <button type="button" class="knopf-klein" data-freigeben="${e.id}">Freigeben</button>
+        <button type="button" class="knopf-klein knopf-gefahr blatt-weg" data-welt-weg="${e.id}" aria-label="Löschen">Löschen</button>
       </div>
     </article>`;
 }
