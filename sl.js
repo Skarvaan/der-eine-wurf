@@ -114,6 +114,7 @@ export function starteSL(gruppenId) {
   $$('#sl-tabs .untertab').forEach(tab => {
     tab.addEventListener('click', () => {
       aktiverTab = tab.dataset.sl;
+      weltVomFall = false;
       $$('#sl-tabs .untertab').forEach(t => t.classList.toggle('aktiv', t === tab));
       zeichnen();
     });
@@ -480,13 +481,22 @@ function zeichneFall(behaelter) {
         <div class="karte-kopf"><h2>Fallblatt</h2></div>
         <p class="hinweis-schild">Fünf Zeilen Wahrheit, und du kannst den ganzen Abend improvisieren. Alles Weitere begründest du im Spiel rückwärts.</p>
         <button type="button" class="knopf knopf-haupt" id="btn-fall-neu">Ersten Fall anlegen</button>
+        ${fallPaketHtml()}
       </div>`;
     $('btn-fall-neu').addEventListener('click', fallAnlegen);
+    fallPaketVerdrahten();
     return;
   }
 
   aktiverFallId = fall.id;
   const uhr = fall.uhr || 0;
+  // Eigene Uhr eines Falls (aus einem Fall-Paket, z. B. sechs
+  // Felder), sonst die vier allgemeinen Felder aus dem Regelwerk
+  const uhrFelder = Array.isArray(fall.uhrFelder) && fall.uhrFelder.length ? fall.uhrFelder : [
+    'Etwas verschwindet: Zeuge, Dokument, Spur',
+    'Der Gegner handelt: jemand wird bedroht, versetzt, gekauft',
+    'Es wird persönlich gefährlich für die Gruppe',
+    'Das, was in Zeile fünf steht, passiert'];
 
   behaelter.innerHTML = `
     <div class="speichern-oben">
@@ -503,6 +513,7 @@ function zeichneFall(behaelter) {
         </select>
         <button type="button" class="knopf-klein" id="btn-fall-neu">Neu</button>
       </div>
+      ${fallPaketHtml()}
 
       <label class="feld"><span>Titel</span>
         <input type="text" data-fall="titel" value="${sicher(fall.titel || '')}"></label>
@@ -533,17 +544,16 @@ function zeichneFall(behaelter) {
       <div class="karte">
         <div class="karte-kopf"><h2>Die Uhr</h2></div>
         <div class="uhr">
-          ${[1,2,3,4].map(i => `<button type="button" data-uhr="${i}" class="${i <= uhr ? 'voll' : ''}">${i}</button>`).join('')}
+          ${uhrFelder.map((_, j) => `<button type="button" data-uhr="${j + 1}" class="${j + 1 <= uhr ? 'voll' : ''}">${j + 1}</button>`).join('')}
         </div>
         <p class="hinweis-schild">
-          Ein Feld pro Szene ohne Fortschritt oder pro Fehler der Gruppe. Sie füllt sich nicht als Strafe — die Welt läuft weiter.<br><br>
-          <b>1</b> Etwas verschwindet: Zeuge, Dokument, Spur<br>
-          <b>2</b> Der Gegner handelt: jemand wird bedroht, versetzt, gekauft<br>
-          <b>3</b> Es wird persönlich gefährlich für die Gruppe<br>
-          <b>4</b> Das, was in Zeile fünf steht, passiert
+          Ein Feld pro Szene ohne Fortschritt oder pro Fehler der Gruppe. Sie füllt sich nicht als Strafe, die Welt läuft weiter.<br><br>
+          ${uhrFelder.map((t, j) => `<span class="${j + 1 <= uhr ? 'uhr-passiert' : ''}"><b>${j + 1}</b> ${sicher(t)}</span>`).join('<br>')}
         </p>
       </div>
     </div>
+
+    ${fallStraengeHtml(fall)}
 
     <div class="bogen-gitter">
       <div class="karte">
@@ -642,6 +652,270 @@ function zeichneFall(behaelter) {
     await SLNotizen.loeschen(gid, fall.id);
     aktiverFallId = null;
   });
+
+  fallPaketVerdrahten();
+  fallStraengeVerdrahten(behaelter, fall);
+}
+
+/* ------------------------------------------------------------
+   STRÄNGE DES FALLS: Abschnitte mit Punkten zum Abhaken
+
+   Ein Fall trägt `abschnitte: [{ id, titel, hinweis, punkte: [{ id,
+   text, info, siehe: [Titel], erledigt }] }]`. Gedacht für den
+   Spieltisch: Die Gruppe macht viel anderes, die SL hakt ab, was
+   schon vorkam (Hinweis gefunden, Fährte gelegt, Angebot gemacht),
+   und sieht auf einen Blick, welche Stränge noch offen sind.
+   Haken schreiben sofort (ein Tipp am Tisch, kein Speichern-Knopf).
+   Texte ändert man im Modus „Bearbeiten“ pro Abschnitt, damit am
+   Tisch nichts aus Versehen gelöscht wird.
+   „siehe“ nennt Titel aus Welt (privat): ein Tipp springt hin.
+   ------------------------------------------------------------ */
+
+// Welcher Abschnitt gerade bearbeitet wird (Index) und ob erledigte
+// Punkte ausgeblendet sind. Lebt nur im Modul, wie weltFilter.
+let fallBearbeitet = null;
+let fallErledigteAus = false;
+// Gesprungen aus dem Fall nach Welt (privat): Knopf „Zurück zum Fall“
+let weltVomFall = false;
+let fallScroll = 0;   // Stelle im Fall, an die „Zurück“ springt
+
+const neueId = () => Math.random().toString(36).slice(2, 9);
+
+function fallStraengeHtml(fall) {
+  const abschnitte = Array.isArray(fall.abschnitte) ? fall.abschnitte : [];
+  const alle = abschnitte.flatMap(a => a.punkte || []);
+  const fertig = alle.filter(p => p.erledigt).length;
+  const weltTitel = new Set(notizen.filter(n => n.typ === 'welt').map(n => (n.titel || '').trim().toLowerCase()));
+
+  const punktHtml = (a, ai, p, pi) => {
+    if (fallBearbeitet === ai) return `
+      <li class="fall-punkt fall-punkt-bearbeiten">
+        <div class="fall-punkt-felder">
+          <input type="text" data-pt-text="${pi}" value="${sicher(p.text || '')}" aria-label="Punkt">
+          <textarea data-pt-info="${pi}" rows="2" aria-label="Erklärung" placeholder="Erklärung, Probe, Ort (freiwillig)">${sicher(p.info || '')}</textarea>
+        </div>
+        <button type="button" class="loeschen" data-pt-weg="${pi}" aria-label="Punkt löschen">×</button>
+      </li>`;
+    if (fallErledigteAus && p.erledigt) return '';
+    const siehe = (p.siehe || []).map(t => weltTitel.has(String(t).trim().toLowerCase())
+      ? `<button type="button" class="fall-siehe" data-fall-siehe="${sicher(t)}">${sicher(t)}</button>`
+      : `<span class="fall-siehe fall-siehe-fehlt" title="Nicht in Welt (privat)">${sicher(t)}</span>`).join('');
+    return `
+      <li class="fall-punkt ${p.erledigt ? 'erledigt' : ''}">
+        <button type="button" class="fall-haken" data-haken="${ai}:${pi}" aria-pressed="${p.erledigt ? 'true' : 'false'}"
+          aria-label="${p.erledigt ? 'Haken entfernen' : 'Abhaken'}">${p.erledigt ? '✓' : ''}</button>
+        <div class="fall-punkt-text">
+          <span class="fall-punkt-titel">${sicher(p.text || '')}</span>
+          ${p.info ? `<span class="fall-punkt-info">${sicher(p.info)}</span>` : ''}
+          ${siehe ? `<span class="fall-siehe-reihe">${siehe}</span>` : ''}
+        </div>
+      </li>`;
+  };
+
+  const abschnittHtml = (a, ai) => {
+    const punkte = a.punkte || [];
+    const n = punkte.filter(p => p.erledigt).length;
+    const bearbeiten = fallBearbeitet === ai;
+    return `
+      <section class="karte fall-strang ${n && n === punkte.length ? 'strang-fertig' : ''}" data-strang="${ai}">
+        <header class="fall-strang-kopf">
+          ${bearbeiten
+            ? `<input type="text" class="fall-strang-titel-feld" data-ab-titel value="${sicher(a.titel || '')}" aria-label="Titel des Abschnitts">`
+            : `<h3>${sicher(a.titel || 'Ohne Titel')}</h3>`}
+          <span class="fall-zaehler">${n}/${punkte.length}</span>
+          <button type="button" class="knopf-klein" data-ab-bearbeiten="${ai}">${bearbeiten ? 'Fertig' : 'Bearbeiten'}</button>
+        </header>
+        <div class="fall-balken"><i style="width:${punkte.length ? Math.round(n / punkte.length * 100) : 0}%"></i></div>
+        ${bearbeiten
+          ? `<textarea class="fall-strang-hinweis-feld" data-ab-hinweis rows="2" placeholder="Hinweis zum Abschnitt (freiwillig)">${sicher(a.hinweis || '')}</textarea>`
+          : a.hinweis ? `<p class="fall-strang-hinweis">${sicher(a.hinweis)}</p>` : ''}
+        <ul class="fall-punkte">${punkte.map((p, pi) => punktHtml(a, ai, p, pi)).join('')}</ul>
+        <div class="zeile-eingabe fall-ergaenzen">
+          <input type="text" data-punkt-neu="${ai}" placeholder="Ergänzen …" aria-label="Neuer Punkt in ${sicher(a.titel || '')}">
+          <button type="button" class="knopf" data-punkt-dazu="${ai}">+</button>
+        </div>
+        ${bearbeiten ? `<button type="button" class="knopf knopf-gefahr fall-strang-weg" data-ab-weg="${ai}">Abschnitt löschen</button>` : ''}
+      </section>`;
+  };
+
+  return `
+    <div class="fall-straenge-kopf karte">
+      <div class="karte-kopf"><h2>Stränge</h2>
+        <span class="hinweis">Abhaken, was am Tisch schon vorkam. Ergänzen, was neu dazukommt. Ein Tipp auf einen Namen springt in Welt (privat).</span></div>
+      ${alle.length ? `<div class="fall-gesamt"><div class="fall-balken"><i style="width:${Math.round(fertig / alle.length * 100)}%"></i></div>
+        <span>${fertig} von ${alle.length} abgehakt</span></div>` : ''}
+      <div class="fall-straenge-knoepfe">
+        <button type="button" class="knopf-klein" id="fall-erledigte" aria-pressed="${fallErledigteAus}">${fallErledigteAus ? 'Erledigte zeigen' : 'Erledigte ausblenden'}</button>
+        ${fertig ? '<button type="button" class="knopf-klein" id="fall-haken-zurueck">Alle Haken entfernen</button>' : ''}
+      </div>
+      <div class="zeile-eingabe">
+        <input type="text" id="fall-abschnitt-neu" placeholder="Neuer Abschnitt, z. B. „Nebenfaden: der Kesselkobold“">
+        <button type="button" class="knopf" id="btn-abschnitt-neu">Anlegen</button>
+      </div>
+    </div>
+    ${abschnitte.length ? `<div class="fall-straenge">${abschnitte.map(abschnittHtml).join('')}</div>` : ''}`;
+}
+
+function fallStraengeVerdrahten(behaelter, fall) {
+  const liste = () => structuredClone(Array.isArray(fall.abschnitte) ? fall.abschnitte : []);
+  const schreiben = (abschnitte) => SLNotizen.aendern(gid, fall.id, { abschnitte });
+
+  // Achtung: data-haken landet als dataset.haken („2:5“)
+  behaelter.querySelectorAll('[data-haken]').forEach(k => k.addEventListener('click', async () => {
+    const [ai, pi] = k.dataset.haken.split(':').map(Number);
+    const ab = liste();
+    const p = ab[ai]?.punkte?.[pi];
+    if (!p) return;
+    p.erledigt = !p.erledigt;
+    await schreiben(ab);
+  }));
+
+  behaelter.querySelectorAll('[data-fall-siehe]').forEach(k => k.addEventListener('click', () => weltEintragZeigen(k.dataset.fallSiehe)));
+
+  const dazu = async (ai) => {
+    const feld = behaelter.querySelector(`[data-punkt-neu="${ai}"]`);
+    const text = feld?.value.trim();
+    if (!text) return;
+    const ab = liste();
+    ab[ai].punkte = [...(ab[ai].punkte || []), { id: neueId(), text, erledigt: false }];
+    feld.value = '';
+    await schreiben(ab);
+  };
+  behaelter.querySelectorAll('[data-punkt-dazu]').forEach(k => k.addEventListener('click', () => dazu(+k.dataset.punktDazu)));
+  behaelter.querySelectorAll('[data-punkt-neu]').forEach(f => f.addEventListener('keydown', e => { if (e.key === 'Enter') dazu(+f.dataset.punktNeu); }));
+
+  // Bearbeiten: Eingaben erst bei „Fertig“ übernehmen, in einem Rutsch
+  behaelter.querySelectorAll('[data-ab-bearbeiten]').forEach(k => k.addEventListener('click', async () => {
+    const ai = +k.dataset.abBearbeiten;
+    if (fallBearbeitet !== ai) { fallBearbeitet = ai; zeichnen(); return; }
+    const sek = behaelter.querySelector(`[data-strang="${ai}"]`);
+    const ab = liste();
+    const a = ab[ai];
+    a.titel = sek.querySelector('[data-ab-titel]').value.trim() || a.titel;
+    a.hinweis = sek.querySelector('[data-ab-hinweis]').value.trim();
+    (a.punkte || []).forEach((p, pi) => {
+      const t = sek.querySelector(`[data-pt-text="${pi}"]`);
+      const i = sek.querySelector(`[data-pt-info="${pi}"]`);
+      if (t) p.text = t.value.trim() || p.text;
+      if (i) p.info = i.value.trim();
+    });
+    fallBearbeitet = null;
+    await schreiben(ab);
+    zeichnen();
+  }));
+
+  behaelter.querySelectorAll('[data-pt-weg]').forEach(k => k.addEventListener('click', async () => {
+    const sek = k.closest('[data-strang]');
+    const ai = +sek.dataset.strang;
+    const ab = liste();
+    const p = ab[ai].punkte[+k.dataset.ptWeg];
+    if (!confirm(`„${p.text}“ löschen?`)) return;
+    ab[ai].punkte.splice(+k.dataset.ptWeg, 1);
+    await schreiben(ab);
+  }));
+
+  behaelter.querySelectorAll('[data-ab-weg]').forEach(k => k.addEventListener('click', async () => {
+    const ai = +k.dataset.abWeg;
+    const ab = liste();
+    if (!confirm(`Den Abschnitt „${ab[ai].titel}“ mit allen Punkten löschen?`)) return;
+    ab.splice(ai, 1);
+    fallBearbeitet = null;
+    await schreiben(ab);
+  }));
+
+  const neuerAbschnitt = async () => {
+    const titel = $('fall-abschnitt-neu').value.trim();
+    if (!titel) return;
+    await schreiben([...liste(), { id: neueId(), titel, hinweis: '', punkte: [] }]);
+  };
+  $('btn-abschnitt-neu').addEventListener('click', neuerAbschnitt);
+  $('fall-abschnitt-neu').addEventListener('keydown', e => { if (e.key === 'Enter') neuerAbschnitt(); });
+
+  $('fall-erledigte').addEventListener('click', () => { fallErledigteAus = !fallErledigteAus; zeichnen(); });
+  $('fall-haken-zurueck')?.addEventListener('click', async () => {
+    if (!confirm('Alle Haken in diesem Fall entfernen? Gut für eine neue Runde mit demselben Fall.')) return;
+    const ab = liste();
+    ab.forEach(a => (a.punkte || []).forEach(p => { p.erledigt = false; }));
+    await schreiben(ab);
+  });
+}
+
+/* Sprung vom Fall zu einem Eintrag in Welt (privat), über den Titel */
+function weltEintragZeigen(titel) {
+  const t = String(titel || '').trim().toLowerCase();
+  const e = notizen.find(n => n.typ === 'welt' && (n.titel || '').trim().toLowerCase() === t);
+  if (!e) { status(`„${titel}“ steht nicht in Welt (privat)`); return; }
+  fallScroll = window.scrollY;
+  aktiverTab = 'welt';
+  $$('#sl-tabs .untertab').forEach(k => k.classList.toggle('aktiv', k.dataset.sl === 'welt'));
+  weltAnsicht = 'eintraege'; weltFilter = ''; weltZiel = e.id; weltVomFall = true;
+  zeichnen();
+}
+
+/* Ein Fall-Paket ist eine .json-Datei `{ ziel: 'fall', fall: { titel,
+   passiert, wer, wollte, schief, naechstes, erkenntnis1..3,
+   uhrFelder, abschnitte } }`. Wie die Welt-Pakete liegt es NICHT im
+   öffentlichen Repo (Spoiler). Gibt es schon einen Fall mit gleichem
+   Titel, wird er nach Rückfrage aktualisiert: Haken bleiben bei
+   Punkten mit gleicher ID erhalten, selbst ergänzte Punkte (ohne
+   Gegenstück im Paket) bleiben am Ende ihres Abschnitts stehen,
+   Festlegungen, Theorien und Uhr werden nicht angefasst. */
+function fallPaketHtml() {
+  return `
+    <details class="fall-paket">
+      <summary><b>Fall aus Datei einspielen</b> <span class="leise">(vorbereiteter Fall als .json)</span></summary>
+      <label class="feld"><span>Datei wählen</span>
+        <input type="file" id="fall-paket-datei" accept=".json,application/json"></label>
+      <button type="button" class="knopf" id="btn-fall-paket">Einspielen</button>
+    </details>`;
+}
+
+function fallPaketVerdrahten() {
+  $('btn-fall-paket')?.addEventListener('click', async () => {
+    const datei = $('fall-paket-datei').files?.[0];
+    if (!datei) { status('Erst eine Datei wählen'); return; }
+    let paket;
+    try { paket = JSON.parse(await datei.text()); } catch { status('Das ist kein gültiges Paket (JSON-Fehler)'); return; }
+    if (paket?.ziel !== 'fall' || !paket.fall?.titel) { status('Das ist kein Fall-Paket (ziel: "fall" fehlt)'); return; }
+    await fallPaketEinspielen(paket.fall);
+  });
+}
+
+async function fallPaketEinspielen(f) {
+  const text = (k) => String(f[k] || '');
+  const neuAbschnitte = (Array.isArray(f.abschnitte) ? f.abschnitte : []).map(a => ({
+    id: String(a.id || neueId()), titel: String(a.titel || ''), hinweis: String(a.hinweis || ''),
+    punkte: (Array.isArray(a.punkte) ? a.punkte : []).map(p => ({
+      id: String(p.id || neueId()), text: String(p.text || ''), info: String(p.info || ''),
+      siehe: Array.isArray(p.siehe) ? p.siehe.map(String) : [], erledigt: false }))
+  }));
+  const daten = {
+    titel: text('titel'), passiert: text('passiert'), wer: text('wer'), wollte: text('wollte'),
+    schief: text('schief'), naechstes: text('naechstes'),
+    erkenntnis1: text('erkenntnis1'), erkenntnis2: text('erkenntnis2'), erkenntnis3: text('erkenntnis3'),
+    uhrFelder: Array.isArray(f.uhrFelder) ? f.uhrFelder.map(String) : []
+  };
+  const alt = notizen.find(n => n.typ === 'fall' && (n.titel || '').trim().toLowerCase() === daten.titel.trim().toLowerCase());
+  if (!alt) {
+    aktiverFallId = await SLNotizen.anlegen(gid, { typ: 'fall', ...daten, abschnitte: neuAbschnitte, uhr: 0, festlegungen: [], theorien: [] });
+    status(`Fall „${daten.titel}“ angelegt`);
+    return;
+  }
+  if (!confirm(`Den Fall „${daten.titel}“ gibt es schon. Mit der Datei aktualisieren? Haken, Festlegungen, Theorien und Uhr bleiben, selbst ergänzte Punkte auch. Die Texte oben werden überschrieben.`)) return;
+  const altAb = Array.isArray(alt.abschnitte) ? alt.abschnitte : [];
+  const zusammen = neuAbschnitte.map(a => {
+    const altA = altAb.find(x => x.id === a.id);
+    if (!altA) return a;
+    const altP = altA.punkte || [];
+    const punkte = a.punkte.map(p => ({ ...p, erledigt: !!altP.find(x => x.id === p.id)?.erledigt }));
+    const eigene = altP.filter(x => !a.punkte.some(p => p.id === x.id));
+    return { ...a, punkte: [...punkte, ...eigene] };
+  });
+  // Selbst angelegte Abschnitte ohne Gegenstück im Paket bleiben hinten stehen
+  const eigeneAb = altAb.filter(x => !neuAbschnitte.some(a => a.id === x.id));
+  await SLNotizen.aendern(gid, alt.id, { ...daten, abschnitte: [...zusammen, ...eigeneAb] });
+  aktiverFallId = alt.id;
+  status(`Fall „${daten.titel}“ aktualisiert`);
 }
 
 async function fallAnlegen() {
@@ -771,6 +1045,7 @@ function zeichneWelt(behaelter) {
   const ansicht = ebenen ? weltAnsicht : 'eintraege';
 
   behaelter.innerHTML = `
+    ${weltVomFall ? '<button type="button" class="knopf fall-zurueck" id="btn-zurueck-fall">← Zurück zum Fall</button>' : ''}
     <div class="karte">
       <div class="karte-kopf"><h2>Neuer Welteintrag</h2>
         <span class="hinweis">Was du hier notierst, sieht nur du. „Ins Weltbuch“ oder „An alle freigeben“ legt eine Kopie in „Gemeinsam“ an, die du vorher kürzen kannst. Dein Original mit den Geheimnissen bleibt hier.</span></div>
@@ -813,6 +1088,14 @@ function zeichneWelt(behaelter) {
     ${eintraege.length ? `<div class="bogen-gitter welt-gitter">${eintraege.map(weltKarteHtml).join('')}</div>`
     : '<div class="karte"><p class="hinweis-schild">Noch nichts notiert. Drei Orte, drei Personen mit je einem Wunsch und einem Geheimnis — das trägt einen ganzen Abend.</p></div>'}`}
   `;
+
+  $('btn-zurueck-fall')?.addEventListener('click', () => {
+    weltVomFall = false;
+    aktiverTab = 'fall';
+    $$('#sl-tabs .untertab').forEach(k => k.classList.toggle('aktiv', k.dataset.sl === 'fall'));
+    zeichnen();
+    window.scrollTo(0, fallScroll);
+  });
 
   // Achtung: data-welt-ansicht landet als dataset.weltAnsicht
   behaelter.querySelectorAll('[data-welt-ansicht]').forEach(k => k.addEventListener('click', () => {

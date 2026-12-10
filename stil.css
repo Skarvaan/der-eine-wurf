@@ -2423,3 +2423,51 @@ button.wert-kachel:active { background: rgba(201,143,42,0.18); border-top-color:
 /* Eintragsüberschriften in Gemeinsam (Journal, Indizien, Orte):
    gleiche Schrift wie im Buch, damit alles aus einem Guss wirkt */
 .eintrag-kopf h4 { font-family: var(--schrift-kopf); font-size: 17px; color: var(--messing-hell); }
+
+/* ============================================================
+   FALL: STRÄNGE ZUM ABHAKEN (sl.js, fallStraengeHtml)
+   Am Tisch auf dem iPad: große Haken (44 px), erledigte Punkte
+   treten zurück statt zu verschwinden, ein Balken je Abschnitt
+   zeigt, welche Stränge noch offen sind.
+   ============================================================ */
+.fall-paket { margin: 6px 0 10px; }
+.fall-paket summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; gap: 6px; }
+.uhr-passiert { text-decoration: line-through; opacity: .6; }
+.fall-gesamt { display: flex; align-items: center; gap: 10px; margin: 6px 0 10px; font-size: 14px; color: var(--text-leise, #b9a98c); }
+.fall-gesamt .fall-balken { flex: 1; }
+.fall-balken { height: 6px; border-radius: 3px; background: rgba(255,255,255,.08); overflow: hidden; margin: 6px 0 8px; }
+.fall-balken i { display: block; height: 100%; background: linear-gradient(90deg, var(--messing), var(--gruen)); transition: width .3s; }
+.fall-straenge-knoepfe { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.fall-straenge-knoepfe .knopf-klein, .fall-strang-kopf .knopf-klein { min-height: 44px; }
+.fall-straenge { columns: 1; column-gap: 16px; }
+@media (min-width: 900px) { .fall-straenge { columns: 2; } }
+.fall-strang { break-inside: avoid; display: block; margin: 0 0 16px; }
+.fall-strang-kopf { display: flex; align-items: center; gap: 10px; }
+.fall-strang-kopf h3 { flex: 1; min-width: 0; margin: 0; font-family: var(--schrift-kopf); font-size: 17px; color: var(--messing-hell); }
+.fall-strang-titel-feld { flex: 1; min-width: 0; font-size: 16px; }
+.fall-zaehler { font-size: 13px; padding: 2px 8px; border-radius: 10px; border: 1px solid var(--linie); white-space: nowrap; }
+.strang-fertig .fall-zaehler { border-color: var(--gruen); color: var(--gruen); }
+.strang-fertig .fall-strang-kopf h3::after { content: " ✓"; color: var(--gruen); }
+.fall-strang-hinweis { margin: 0 0 8px; font-size: 14px; font-style: italic; opacity: .8; }
+.fall-strang-hinweis-feld { width: 100%; font-size: 16px; margin-bottom: 8px; }
+.fall-punkte { list-style: none; margin: 0; padding: 0; }
+.fall-punkt { display: flex; gap: 10px; align-items: flex-start; padding: 6px 0; border-bottom: 1px dashed var(--linie); }
+.fall-punkt:last-child { border-bottom: 0; }
+.fall-haken { flex: 0 0 44px; width: 44px; height: 44px; border-radius: 8px; border: 2px solid var(--messing); background: transparent;
+  color: #1b140c; font-size: 24px; font-weight: 700; line-height: 1; cursor: pointer; }
+.fall-punkt.erledigt .fall-haken { background: var(--gruen); border-color: var(--gruen); }
+.fall-punkt-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding-top: 2px; }
+.fall-punkt-titel { font-weight: 600; }
+.fall-punkt-info { font-size: 14px; opacity: .85; line-height: 1.35; }
+.fall-punkt.erledigt .fall-punkt-text { opacity: .5; }
+.fall-punkt.erledigt .fall-punkt-titel { text-decoration: line-through; }
+.fall-siehe-reihe { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.fall-siehe { font-size: 13px; padding: 4px 10px; min-height: 32px; border-radius: 16px; border: 1px solid var(--messing);
+  background: rgba(232,177,83,.1); color: var(--messing-hell); cursor: pointer; }
+.fall-siehe-fehlt { border-style: dashed; opacity: .6; cursor: default; }
+.fall-punkt-bearbeiten .fall-punkt-felder { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+.fall-punkt-bearbeiten input, .fall-punkt-bearbeiten textarea { font-size: 16px; width: 100%; }
+.fall-ergaenzen { margin-top: 8px; }
+.fall-ergaenzen input { font-size: 16px; }
+.fall-strang-weg { margin-top: 10px; }
+.fall-zurueck { margin-bottom: 12px; position: sticky; top: 8px; z-index: 5; }

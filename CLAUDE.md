@@ -355,6 +355,19 @@ die Werte aus der Tabelle „Gegner“. Erneutes Einspielen sortiert
 Einträge, die eine ältere App-Fassung als „Notiz“ abgelegt hat, in
 ihre richtige Art um (Schlüssel Art + Titel, Text bleibt unangetastet).
 Art und Stufe lassen sich auch unter „Ändern“ setzen.
+**Fall mit Strängen** (Spielleitung → Fall): Ein Fall trägt neben
+den fünf Wahrheitszeilen `abschnitte: [{ id, titel, hinweis, punkte:
+[{ id, text, info, siehe: [Titel aus Welt (privat)], erledigt }] }]`
+und optional `uhrFelder: [Text]` (eigene Uhr statt der vier
+Standardfelder). Haken schreiben sofort, Texte ändert man pro
+Abschnitt unter „Bearbeiten“, „Ergänzen“ hängt Punkte an. `siehe`
+springt in Welt (privat), „Zurück zum Fall“ führt an dieselbe Stelle
+zurück (`fallStraengeHtml()`/`weltEintragZeigen()` in sl.js). „Fall
+aus Datei einspielen“ liest `{ ziel: 'fall', fall: {…} }`; gleicher
+Titel aktualisiert nach Rückfrage und behält Haken (über die Punkt-ID),
+selbst ergänzte Punkte, Festlegungen, Theorien und Uhr. Fall-Pakete
+gehören wie alle SL-Pakete NIE ins Repo (`cirrusheim-akt1-fall-SL.json`
+liegt bei der SL).
 **Überarbeitete Pakete:** `ersetzen: true` überschreibt Text und
 Kurztext gleichnamiger Einträge (Art + Titel), `entfernen: [{ art,
 titel }]` löscht veraltete. Beides fragt vorher nach, weil eigene
