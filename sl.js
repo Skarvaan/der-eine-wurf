@@ -1024,7 +1024,27 @@ async function paketEinspielen(roh) {
   // falsch einsortierte Fassung und wird umgezogen.
   const vorhanden = new Map(notizen.filter(n => n.typ === 'welt')
     .map(n => [`${n.art || 'notiz'}|${(n.titel || '').trim().toLowerCase()}`, n]));
-  let neu = 0, doppelt = 0, repariert = 0;
+
+  /* Überarbeitete Fassung eines Pakets: Mit `ersetzen: true`
+     überschreibt es Text und Kurztext gleichnamiger Einträge (sonst
+     bleibt der Text unangetastet, er könnte von der SL geändert
+     sein). `entfernen: [{ art, titel }]` löscht Einträge, die die
+     Überarbeitung überflüssig macht. Beides nur nach Rückfrage, weil
+     eigene Änderungen an diesen Einträgen verloren gehen. */
+  const ersetzen = paket?.ersetzen === true;
+  const weg = (Array.isArray(paket?.entfernen) ? paket.entfernen : [])
+    .map(x => vorhanden.get(`${WELT_ARTEN[x?.art] ? x.art : 'notiz'}|${String(x?.titel || '').trim().toLowerCase()}`))
+    .filter(Boolean);
+  if (ersetzen || weg.length) {
+    const treffer = ersetzen ? liste.filter(e => vorhanden.has(`${WELT_ARTEN[e?.art] ? e.art : 'notiz'}|${String(e?.titel || '').trim().toLowerCase()}`)).length : 0;
+    const teile = [treffer && `${treffer} vorhandene Einträge werden überschrieben`, weg.length && `${weg.length} veraltete Einträge werden gelöscht`].filter(Boolean);
+    if (teile.length && !confirm(`„${paket.paket || 'Paket'}“ ist eine Überarbeitung: ${teile.join(', ')}. Eigene Änderungen daran gehen verloren. Weiter?`)) return;
+  }
+  for (const n of weg) {
+    await SLNotizen.loeschen(gid, n.id);
+    vorhanden.delete(`${n.art || 'notiz'}|${(n.titel || '').trim().toLowerCase()}`);
+  }
+  let neu = 0, doppelt = 0, repariert = 0, ersetzt = 0;
   for (const [i, e] of liste.entries()) {
     const art = WELT_ARTEN[e?.art] ? e.art : 'notiz';
     const titel = String(e?.titel || '').trim();
@@ -1032,6 +1052,16 @@ async function paketEinspielen(roh) {
     const t = titel.toLowerCase();
     const alt = vorhanden.get(`${art}|${t}`) || vorhanden.get(`notiz|${t}`);
     if (alt) vorhanden.delete(`notiz|${t}`);
+    if (alt && ersetzen) {
+      await SLNotizen.aendern(gid, alt.id, {
+        art, text: String(e.text || ''), kurz: String(e.kurz || ''), reihe: i,
+        stufe: SZENE_STUFEN.includes(e.stufe) ? e.stufe : null,
+        ...(Array.isArray(e.ebenen) ? { ebenen: e.ebenen.map(String) } : {}),
+        ...(e.steckbrief ? { steckbrief: true } : {})
+      });
+      ersetzt++;
+      continue;
+    }
     if (alt) {
       const stufe = SZENE_STUFEN.includes(e.stufe) ? e.stufe : null;
       const aenderung = {};
@@ -1058,7 +1088,8 @@ async function paketEinspielen(roh) {
     });
     neu++;
   }
-  status([`${neu} Einträge angelegt`, repariert && `${repariert} einsortiert`, doppelt && `${doppelt} schon vorhanden`]
+  status([`${neu} Einträge angelegt`, ersetzt && `${ersetzt} überarbeitet`, weg.length && `${weg.length} gelöscht`,
+    repariert && `${repariert} einsortiert`, doppelt && `${doppelt} schon vorhanden`]
     .filter(Boolean).join(', '));
 }
 

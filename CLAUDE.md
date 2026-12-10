@@ -355,6 +355,12 @@ die Werte aus der Tabelle „Gegner“. Erneutes Einspielen sortiert
 Einträge, die eine ältere App-Fassung als „Notiz“ abgelegt hat, in
 ihre richtige Art um (Schlüssel Art + Titel, Text bleibt unangetastet).
 Art und Stufe lassen sich auch unter „Ändern“ setzen.
+**Überarbeitete Pakete:** `ersetzen: true` überschreibt Text und
+Kurztext gleichnamiger Einträge (Art + Titel), `entfernen: [{ art,
+titel }]` löscht veraltete. Beides fragt vorher nach, weil eigene
+Änderungen an diesen Einträgen verloren gehen. Ohne die Felder bleibt
+vorhandener Text unangetastet. Das Paket der SL zu Akt 1
+(`cirrusheim-akt1-SL.json`) nutzt das.
 
 **Buchstil** (Abschnitt „BUCHSTIL“ in stil.css): Welt (privat) und
 Weltbuch-Einträge sind `.buch-blatt` mit Symbol je Art (`ART_SYMBOL`

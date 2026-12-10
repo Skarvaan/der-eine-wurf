@@ -1,4 +1,4 @@
-/* ============================================================
+﻿/* ============================================================
    SERVICE WORKER — Offline-Betrieb
    ============================================================
    WICHTIG: Nach jeder Änderung an einer der Dateien unten die
@@ -10,7 +10,7 @@
    Offline-Speicher mit (siehe speicher.js).
    ============================================================ */
 
-const VERSION = 'dew-v39';
+const VERSION = 'dew-v40';
 
 const DATEIEN = [
   './', './index.html', './spiel.html', './regelwerk.html', './kampf-spickzettel.html', './session-0.html', './stil.css',
