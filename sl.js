@@ -26,6 +26,7 @@ import { beuteHtml, bindeBeute } from './beute.js';
 import { druckeCharaktere } from './druckbogen.js';
 import { ATTRIBUTE, FERTIGKEITEN, wertZeile, bindeHilfe } from './daten/werte.js';
 import { textMitVerweisen, verlinkbar } from './daten/verweise.js';
+import { REGELN } from './daten/regeln.js';
 
 const WELT_ARTEN = {
   ort:        'Ort',
@@ -652,6 +653,94 @@ async function fallAnlegen() {
    3  WELT
    ============================================================ */
 
+/* Werte der Gegnerstufen aus der Tabelle „Gegner“ in regeln.js
+   (wie in spieltisch.js), damit Kreaturen ihre Werte auf einen
+   Blick zeigen. Nicht doppelt pflegen: Ändert sich die Tabelle,
+   ändern sich die Karten mit. */
+const GEGNER_WERTE = (() => {
+  const werte = {};
+  (REGELN.find(r => r.titel === 'Gegner')?.tabelle?.zeilen || []).forEach(([name, vt, angriff, schaden, lp]) => {
+    werte[name.toLowerCase()] = { name, vt, angriff, schaden, lp };
+  });
+  return werte;
+})();
+
+/* Welche Felder eines Eintrags wie aussehen. Die Pakete schreiben
+   ihre Texte als Zeilen „Feld: Inhalt“; daraus wird eine Tabelle.
+   „geheim“ = nur SL-Wissen (rot), „kampf“ = brauchst du im Kampf
+   (Messing), „gut“ = friedliche Lösung (grün), „vorlesen“ = darf
+   so an den Tisch. */
+const FELD_STIL = {
+  'Besonderheit': 'kampf', 'Proben': 'kampf', 'Kann': 'kampf',
+  'Ohne Töten': 'gut', 'Gut für': 'gut',
+  'Verschweigt': 'geheim', 'Geheimnis': 'geheim', 'Geheim': 'geheim', 'Wahrheit': 'geheim',
+  'SL': 'geheim', 'Im Fall Lenz': 'geheim', 'Später': 'geheim', 'Wenn niemand eingreift': 'geheim',
+  'Spielertext': 'vorlesen', 'Am Tisch': 'tipp'
+};
+
+/** Zerlegt den Text in Zeilen: { name, wert } für „Feld: Inhalt“,
+    { absatz } für alles andere. Die Reihenfolge bleibt erhalten. */
+function zeilenAus(text) {
+  return String(text || '').split('\n').filter(z => z.trim()).map(zeile => {
+    const t = zeile.match(/^([A-ZÄÖÜ][^:]{0,28}):\s+(.+)$/);
+    return t ? { name: t[1].trim(), wert: t[2].trim() } : { absatz: zeile.trim() };
+  });
+}
+
+/** Felder als Tabelle, freie Absätze an ihrer Stelle dazwischen. */
+function zeilenHtml(zeilen) {
+  let html = '', offen = false;
+  zeilen.forEach(z => {
+    if (z.name) {
+      if (!offen) { html += '<dl class="welt-felder">'; offen = true; }
+      html += `<div class="${FELD_STIL[z.name] ? 'feld-' + FELD_STIL[z.name] : ''}"><dt>${sicher(z.name)}</dt><dd>${textMitVerweisen(z.wert)}</dd></div>`;
+    } else {
+      if (offen) { html += '</dl>'; offen = false; }
+      html += `<p class="welt-absatz">${textMitVerweisen(z.absatz)}</p>`;
+    }
+  });
+  return html + (offen ? '</dl>' : '');
+}
+
+/** „40, ist zweimal pro Runde dran“ → „ist zweimal pro Runde dran“,
+    „fällt beim ersten Treffer“ bleibt, „15“ → leer */
+function lpVermerk(lp) {
+  return String(lp).replace(/^\d+,?\s*/, '');
+}
+
+function weltKarteHtml(e) {
+  const stufe = SZENE_STUFEN.includes(e.stufe) ? GEGNER_WERTE[e.stufe] : null;
+  const zeilen = zeilenAus(e.text);
+  // Nur eine Feldzeile in einem sonst freien Text: lieber als Text lassen
+  const alsTabelle = zeilen.filter(z => z.name).length >= 2;
+  return `
+    <article class="eintrag welt-karte art-${sicher(e.art || 'notiz')}" data-id="${e.id}">
+      <div class="eintrag-kopf">
+        <h4>${sicher(e.titel || 'Ohne Titel')}</h4>
+        <span class="marke ${e.art === 'geheimnis' ? 'sl' : 'nsc'}">${WELT_ARTEN[e.art] || 'Notiz'}</span>
+      </div>
+      ${e.kurz ? `<p class="welt-kurz">${sicher(e.kurz)}</p>` : ''}
+      ${stufe ? `
+      <div class="welt-werte" aria-label="Kampfwerte">
+        <span class="welt-stufe stufe-${sicher(e.stufe)}">${sicher(stufe.name)}</span>
+        <span><small>VT</small>${sicher(stufe.vt)}</span>
+        <span><small>Angriff</small>${sicher(stufe.angriff)}</span>
+        <span><small>Schaden</small>${sicher(stufe.schaden)}</span>
+        <span><small>LP</small>${Number.isNaN(parseInt(stufe.lp, 10)) ? 1 : parseInt(stufe.lp, 10)}</span>
+        ${lpVermerk(stufe.lp) ? `<span class="welt-vermerk">${sicher(lpVermerk(stufe.lp))}</span>` : ''}
+      </div>` : ''}
+      ${alsTabelle ? zeilenHtml(zeilen) : `<p class="welt-absatz">${textMitVerweisen(e.text || '')}</p>`}
+      <div class="eintrag-fuss">
+        <button type="button" class="knopf-klein" data-welt-aendern="${e.id}">Ändern</button>
+        ${e.art === 'person' || e.art === 'kreatur' ? `<button type="button" class="knopf-klein" data-welt-szene="${e.id}">In die Szene</button>` : ''}
+        <button type="button" class="knopf-klein" data-weltbuch="${e.id}">Ins Weltbuch</button>
+        <button type="button" class="knopf-klein" data-freigeben="${e.id}">An alle freigeben</button>
+        <button type="button" class="knopf-klein knopf-gefahr" data-welt-weg="${e.id}">Löschen</button>
+        ${e.freigegeben ? '<span class="marke journal">bereits freigegeben</span>' : ''}
+      </div>
+    </article>`;
+}
+
 // Gegnerstufen, die „In die Szene“ an den Spieltisch weitergibt
 // (Schlüssel wie STUFEN in spieltisch.js, aus der Tabelle „Gegner“)
 const SZENE_STUFEN = ['schwach', 'normal', 'stark', 'monster'];
@@ -701,22 +790,7 @@ function zeichneWelt(behaelter) {
         `<button type="button" class="untertab ${weltFilter === k ? 'aktiv' : ''}" data-welt-filter="${k}">${b} (${anzahl(k)})</button>`).join('')}
     </div>` : ''}
 
-    ${eintraege.length ? `<div class="bogen-gitter">${eintraege.map(e => `
-      <div class="eintrag" data-id="${e.id}">
-        <div class="eintrag-kopf">
-          <h4>${sicher(e.titel || 'Ohne Titel')}</h4>
-          <span class="marke ${e.art === 'geheimnis' ? 'sl' : 'nsc'}">${WELT_ARTEN[e.art] || 'Notiz'}${e.stufe && SZENE_STUFEN.includes(e.stufe) ? ` · ${sicher(e.stufe[0].toUpperCase() + e.stufe.slice(1))}` : ''}</span>
-        </div>
-        <p>${textMitVerweisen(e.text || '')}</p>
-        <div class="eintrag-fuss">
-          <button type="button" class="knopf-klein" data-welt-aendern="${e.id}">Ändern</button>
-          ${e.art === 'person' || e.art === 'kreatur' ? `<button type="button" class="knopf-klein" data-welt-szene="${e.id}">In die Szene</button>` : ''}
-          <button type="button" class="knopf-klein" data-weltbuch="${e.id}">Ins Weltbuch</button>
-          <button type="button" class="knopf-klein" data-freigeben="${e.id}">An alle freigeben</button>
-          <button type="button" class="knopf-klein knopf-gefahr" data-welt-weg="${e.id}">Löschen</button>
-          ${e.freigegeben ? '<span class="marke journal">bereits freigegeben</span>' : ''}
-        </div>
-      </div>`).join('')}</div>`
+    ${eintraege.length ? `<div class="bogen-gitter welt-gitter">${eintraege.map(weltKarteHtml).join('')}</div>`
     : '<div class="karte"><p class="hinweis-schild">Noch nichts notiert. Drei Orte, drei Personen mit je einem Wunsch und einem Geheimnis — das trägt einen ganzen Abend.</p></div>'}
   `;
 
@@ -813,9 +887,18 @@ function zeichneWelt(behaelter) {
     const kasten = behaelter.querySelector(`.eintrag[data-id="${e.id}"]`);
     kasten.innerHTML = `
       <label class="feld"><span>Titel</span><input type="text" class="b-titel" value="${sicher(e.titel || '')}"></label>
-      ${e.art === 'person' ? `<label class="feld"><span>Kurz (steht auf dem Spieltisch, wenn du die Person in die Szene holst)</span>
-        <input type="text" class="b-kurz" value="${sicher(e.kurz || '')}"></label>` : ''}
-      <div class="feld"><span>Text</span>${verlinkbar(`<textarea class="b-text" rows="10" aria-label="Text">${sicher(e.text || '')}</textarea>`)}</div>
+      <div class="zeile-eingabe">
+        <label class="feld"><span>Art</span><select class="b-art">
+          ${Object.entries(WELT_ARTEN).map(([k, b]) => `<option value="${k}"${(e.art || 'notiz') === k ? ' selected' : ''}>${b}</option>`).join('')}
+        </select></label>
+        <label class="feld"><span>Gegnerstufe (nur Kreaturen)</span><select class="b-stufe">
+          <option value="">keine</option>
+          ${SZENE_STUFEN.map(k => `<option value="${k}"${e.stufe === k ? ' selected' : ''}>${sicher(GEGNER_WERTE[k]?.name || k)}</option>`).join('')}
+        </select></label>
+      </div>
+      <label class="feld"><span>Kurz (ein Satz oben auf der Karte und auf dem Spieltisch)</span>
+        <input type="text" class="b-kurz" value="${sicher(e.kurz || '')}"></label>
+      <div class="feld"><span>Text (Zeilen wie „Besonderheit: …“ werden auf der Karte zu einer Tabelle)</span>${verlinkbar(`<textarea class="b-text" rows="10" aria-label="Text">${sicher(e.text || '')}</textarea>`)}</div>
       <div style="display:flex;gap:8px">
         <button type="button" class="knopf knopf-haupt b-ok">Speichern</button>
         <button type="button" class="knopf b-ab">Abbrechen</button>
@@ -824,7 +907,9 @@ function zeichneWelt(behaelter) {
       await SLNotizen.aendern(gid, e.id, {
         titel: kasten.querySelector('.b-titel').value.trim(),
         text:  kasten.querySelector('.b-text').value.trim(),
-        ...(kasten.querySelector('.b-kurz') ? { kurz: kasten.querySelector('.b-kurz').value.trim() } : {})
+        kurz:  kasten.querySelector('.b-kurz').value.trim(),
+        art:   kasten.querySelector('.b-art').value,
+        stufe: kasten.querySelector('.b-stufe').value || null
       });
     });
     kasten.querySelector('.b-ab').addEventListener('click', zeichnen);
@@ -850,14 +935,36 @@ async function paketEinspielen(roh) {
   try { paket = JSON.parse(roh); } catch { status('Das ist kein gültiges Paket (JSON-Fehler)'); return; }
   const liste = Array.isArray(paket) ? paket : paket?.eintraege;
   if (!Array.isArray(liste) || !liste.length) { status('Im Paket stehen keine Einträge'); return; }
-  const schonDa = new Set(notizen.filter(n => n.typ === 'welt').map(n => `${n.art}|${(n.titel || '').trim().toLowerCase()}`));
-  let neu = 0, doppelt = 0;
+  // Vorhandene Einträge nach Titel. Wurde ein Paket schon einmal mit
+  // einer älteren App-Fassung eingespielt, die eine Art noch nicht
+  // kannte (z. B. „Kreatur“), stehen die Einträge als „Notiz“ da.
+  // Erneutes Einspielen repariert dann Art, Stufe und Kurztext, den
+  // Text selbst lässt es in Ruhe (könnte von der SL geändert sein).
+  // Schlüssel Art + Titel: „Amt für Vermessung“ gibt es als Ort UND
+  // als Fraktion. Ein Notiz-Eintrag mit gleichem Titel gilt als
+  // falsch einsortierte Fassung und wird umgezogen.
+  const vorhanden = new Map(notizen.filter(n => n.typ === 'welt')
+    .map(n => [`${n.art || 'notiz'}|${(n.titel || '').trim().toLowerCase()}`, n]));
+  let neu = 0, doppelt = 0, repariert = 0;
   for (const [i, e] of liste.entries()) {
     const art = WELT_ARTEN[e?.art] ? e.art : 'notiz';
     const titel = String(e?.titel || '').trim();
-    const schluessel = `${art}|${titel.toLowerCase()}`;
-    if (!titel || schonDa.has(schluessel)) { doppelt++; continue; }
-    schonDa.add(schluessel);
+    if (!titel) continue;
+    const t = titel.toLowerCase();
+    const alt = vorhanden.get(`${art}|${t}`) || vorhanden.get(`notiz|${t}`);
+    if (alt) vorhanden.delete(`notiz|${t}`);
+    if (alt) {
+      const stufe = SZENE_STUFEN.includes(e.stufe) ? e.stufe : null;
+      const aenderung = {};
+      if (alt.art !== art && alt.art === 'notiz') aenderung.art = art;
+      if (stufe && !alt.stufe) aenderung.stufe = stufe;
+      if (e.kurz && !alt.kurz) aenderung.kurz = String(e.kurz);
+      if (alt.reihe == null) aenderung.reihe = i;
+      if (Object.keys(aenderung).length) { await SLNotizen.aendern(gid, alt.id, aenderung); repariert++; }
+      else doppelt++;
+      continue;
+    }
+    vorhanden.set(`${art}|${t}`, { titel, art });
     await SLNotizen.anlegen(gid, {
       typ: 'welt', art, titel,
       text: String(e.text || ''),
@@ -868,7 +975,8 @@ async function paketEinspielen(roh) {
     });
     neu++;
   }
-  status(`${neu} Einträge angelegt${doppelt ? `, ${doppelt} schon vorhanden` : ''}`);
+  status([`${neu} Einträge angelegt`, repariert && `${repariert} einsortiert`, doppelt && `${doppelt} schon vorhanden`]
+    .filter(Boolean).join(', '));
 }
 
 /* ============================================================

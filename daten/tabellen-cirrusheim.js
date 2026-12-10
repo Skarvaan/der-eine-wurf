@@ -251,6 +251,62 @@ export const TABELLEN_CIRRUSHEIM = {
           'Aus dem Wolkenmeer steigt mitten in der Nacht Wärme auf.', 'Eine Laterne brennt ohne Öl.', 'Ein Kran fährt, ohne dass jemand ihn bedient.',
           'Auf einem Netz im Geflecht liegt frischer Raureif, sonst nirgends.', 'Alle Tauben sind fort.', 'Ein Paternoster hält auf einer Etage, die nicht beschriftet ist.',
           'Die Uhren einer ganzen Straße gehen gleich falsch.', 'Jemand hat ein Höhenmeter-Abzeichen an eine Tür genagelt.', 'Ein Kind erzählt von Stimmen unter der Kante und lacht dabei nicht.']
+      },
+      /* Quatschige Zufallsbegegnungen: kleine Momente auf dem Weg
+         durch die Stadt. Meist harmlos, oft komisch, manchmal ein
+         Haken für mehr. Allgemein gehalten, keine Spoiler. */
+      begegnung: {
+        titel: 'Zufallsbegegnung',
+        eintraege: [
+          'Ein Kesselkobold ist aus einem Teehaus entwischt und kocht jetzt an einer Straßenecke Tee für Fremde. Er nimmt kein Geld, nur Lob.',
+          'Ein Paternoster hält, und in der Kabine sitzt eine Ziege. Sie fährt offenbar jeden Tag diese Strecke.',
+          'Zwei Gildenmeister duellieren sich mit Regenschirmen um einen Parkplatz für ihre Lastechsen.',
+          'Eine geweckte Drehorgel spielt nur noch traurige Lieder. Ihr Besitzer verdient dadurch doppelt so viel.',
+          'Ein Junge verkauft „echte Höhenluft aus der Krone“ in Gläsern. Die Deckel sind mit Ruß verschmiert.',
+          'Eine Hochzeit auf einem Netz. Der Bräutigam fehlt, die Braut fragt jeden Vorbeikommenden, ob er einspringen will.',
+          'Ein Liebling, eine sprechende Wetterfahne, beschimpft lautstark einen Blauen Rock. Der Halter tut so, als gehöre sie nicht ihm.',
+          'Aus einem Fenster regnet es Konfetti. Oben feiert jemand, dass seine Miete endlich bezahlt ist.',
+          'Ein Fotograf des Amts will die Gruppe unbedingt fotografieren, „für das Archiv“. Er hat keinen Film in der Kamera.',
+          'Ein Straßenprediger kündigt den Untergang der Stadt an. Ein zweiter Prediger auf der anderen Straßenseite widerspricht ihm. Sie sind Brüder.',
+          'Eine Taube landet auf der Schulter einer Figur und weicht nicht mehr. Sie trägt einen Ring mit einer Adresse.',
+          'Ein Lastkran lässt mitten auf dem Platz eine Kiste fallen. Sie springt auf, drin sind hundert Gummienten.',
+          'Eine alte Dame aus dem Geflecht bietet an, für eine Münze die Zukunft aus Ruß zu lesen. Sie liegt erstaunlich oft richtig.',
+          'Ein Schichtarbeiter schläft im Stehen an einer Laterne. In seiner Tasche klingelt ein Wecker, er wacht nicht auf.',
+          'Ein Kind hat einen Nebelwelpen an einer Schnur. Der Welpe löst sich langsam auf, und das Kind weint.',
+          'Ein Reporter des Höhenboten verwechselt die Gruppe mit einer berühmten Theatertruppe und will ein Interview.',
+          'Eine Dampfwalze fährt sehr langsam durch die Straße. Niemand sitzt am Steuer. Alle gehen höflich zur Seite.',
+          'Ein Mann versucht, einen Duldungsschein für seinen Hut zu bekommen. Er besteht darauf, dass der Hut lebt.',
+          'Ein Schwarm Rußtauben fliegt auf, und auf allen Mänteln landet ein grauer Fleck. Ein Junge verkauft sofort Bürsten.',
+          'Eine Gerüstziege hat sich auf einem Balkon in der Krone verirrt und frisst gerade die Zitronenbäumchen.',
+          'Zwei Kinderbanden tauschen auf offener Straße Geheimnisse gegen Zucker. Der Kurs ist gerade schlecht.',
+          'Ein Händler verkauft Regenschirme, die nach oben gerichtet sind. Für den Regen von unten, sagt er.',
+          'Eine Opernsängerin übt auf einem Dach. Unten bleibt der ganze Markt stehen und hört zu, bis eine Dampfpfeife alles kaputt macht.',
+          'Ein Paternoster-Kontrolleur verlangt eine neue Gebühr „für Fahrgäste mit Hut“.',
+          'Ein betrunkener Netzfischer schwört, er habe heute einen Fisch mit Gesicht gefangen. Er hat ihn dabei, in einem Eimer.',
+          'Eine Glücksfee hat sich in einem Bierkrug verfangen. Wer sie befreit, hat heute einen Wurf mit Vorteil gut.',
+          'Ein Amtsbote rennt vorbei, verliert ein Formular und ist weg. Es ist ein Antrag auf Höhenwechsel, schon unterschrieben, nur der Name fehlt.',
+          'Ein Straßenhund trägt eine Fliegerbrille. Er hat sie offensichtlich jemandem gestohlen und ist sehr stolz darauf.',
+          'Ein Kaffeeautomat der Akademie ist ausgebüxt und rollt bettelnd durch die Galerien: Er will gebraucht werden.',
+          'Ein Händler aus der Krone ist im Gewerk ausgestiegen, weil er den Paternoster verwechselt hat. Er hält alle für Räuber.',
+          'Jemand hat über Nacht alle Hausnummern einer Straße vertauscht. Die Post ist verzweifelt, die Kinder lachen.',
+          'Eine Prozession der Gemeinde zieht vorbei und segnet jedes Kind und jede Maschine. Die Maschinen benehmen sich danach etwas besser.',
+          'Ein Mann mit einem Koffer bittet die Gruppe, kurz darauf aufzupassen. Er kommt nicht wieder. Der Koffer brummt leise.',
+          'Ein Wettbewerb um die lauteste Dampfpfeife beginnt gleich nebenan. Wer mitmacht, gewinnt vielleicht einen Sack Kohle.',
+          'Ein Wolkenkätzchen schwebt davon. Drei Kinder und ein Blauer Rock springen hinterher.',
+          'Ein Schuhputzer erkennt an den Schuhen genau, auf welcher Ebene jemand heute schon war, und sagt es laut.',
+          'Eine Laterne geht an, sobald die Gruppe vorbeikommt, und aus, wenn sie weg ist. Sie folgt ihnen drei Straßen weit.',
+          'Ein Schornsteinfeger fällt aus einem Kamin, direkt vor die Füße der Gruppe. Er verbeugt sich und klettert wieder hinein.',
+          'Ein Liebespaar aus der Krone und dem Gewerk trifft sich heimlich. Gleich kommt der Vater, und er hat einen Säbel.',
+          'An einer Hauswand klebt ein Steckbrief, und das Bild sieht einer Figur aus der Gruppe sehr ähnlich. Gesucht wird ein Hühnerdieb.'
+        ]
+      },
+      wendung: {
+        titel: 'Und dann …',
+        eintraege: ['… läuft es harmlos aus, alle lachen.', '… taucht ein Blauer Rock auf und will Papiere sehen.',
+          '… stellt sich heraus, dass jemand die Gruppe die ganze Zeit beobachtet hat.', '… schuldet jemand der Gruppe jetzt einen Gefallen.',
+          '… fällt etwas Nützliches ab (Beute-Generator, Plunder oder Gewöhnlich).', '… hängt jetzt ein neuer Freund an der Gruppe, ob sie will oder nicht.',
+          '… reißt ein Seil, und aus dem Spaß wird eine Rettung.', '… hört man ein Gerücht, das später wichtig wird.',
+          '… schreibt der Höhenbote morgen darüber, mit falschen Namen.', '… gibt es Ärger mit jemandem, der sich gern rächt.']
       }
     }
   },
@@ -581,6 +637,13 @@ export const KOMBIS_CIRRUSHEIM = [
     titel: 'Komplikation',
     listen: [
       { pfad: 'chStadt.komplikation', label: 'Was passiert' }
+    ]
+  },
+  {
+    titel: 'Zufallsbegegnung',
+    listen: [
+      { pfad: 'chStadt.begegnung', label: 'Unterwegs' },
+      { pfad: 'chStadt.wendung',   label: 'Und dann' }
     ]
   }
 ];

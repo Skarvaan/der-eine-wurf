@@ -347,6 +347,13 @@ mit `kurz` als Notiz auf dem Spieltisch an. Kreaturen (Art `kreatur`)
 dürfen `stufe` (schwach/normal/stark/monster) tragen, dann kommen sie
 mit Gegnerwerten (lp null = LP aus der Tabelle „Gegner“) und ihrer
 Zeile „Besonderheit:“ in der Notiz. Welt (privat) filtert nach Art.
+Darstellung (`weltKarteHtml()` in sl.js): Zeilen „Feld: Inhalt“ werden
+zur Tabelle, Feldfarben nach `FELD_STIL` (rot = geheim, Messing =
+Kampf, grün = ohne Töten, blau = vorlesen), Kreaturen mit Stufe zeigen
+die Werte aus der Tabelle „Gegner“. Erneutes Einspielen sortiert
+Einträge, die eine ältere App-Fassung als „Notiz“ abgelegt hat, in
+ihre richtige Art um (Schlüssel Art + Titel, Text bleibt unangetastet).
+Art und Stufe lassen sich auch unter „Ändern“ setzen.
 
 ## SL ändert Charaktere (Spielleitung → Charaktere)
 

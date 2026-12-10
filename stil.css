@@ -2083,3 +2083,64 @@ button.wert-kachel:active { background: rgba(201,143,42,0.18); border-top-color:
 .beute-probe-kopf b small { font-size: 13px; font-weight: 400; color: var(--text-leise); }
 .beute-menge { margin: 0 0 10px; max-width: 340px; }
 .beute-anzahl { margin: 0 0 6px; font-size: 13px; color: var(--text-leise); }
+
+/* ============================================================
+   WELT (PRIVAT) — Einträge als Karten für den schnellen Blick
+   ============================================================
+   Zeilen „Feld: Inhalt“ werden zu einer zweispaltigen Tabelle.
+   Farbiger Streifen links je Feldart: rot = nur SL-Wissen,
+   Messing = im Kampf wichtig, grün = friedliche Lösung,
+   blau = darf vorgelesen werden. Kreaturen mit Gegnerstufe
+   zeigen oben ihre Werte wie auf dem Spieltisch. */
+:root {
+  --feld-geheim:   #d0705c;
+  --feld-kampf:    #e8b153;
+  --feld-gut:      #7fb26f;
+  --feld-vorlesen: #6fa3c9;
+}
+.welt-karte { display: flex; flex-direction: column; }
+.welt-karte .eintrag-fuss { margin-top: auto; padding-top: 8px; }
+.welt-kurz { margin: 2px 0 10px !important; font-style: italic; color: var(--text-leise); font-size: 15px; white-space: normal !important; }
+.welt-werte {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; margin: 0 0 10px; padding: 8px 10px;
+  border-radius: 8px; background: rgba(180,68,46,0.12); border: 1px solid rgba(180,68,46,0.35);
+}
+.welt-werte span { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; min-width: 0; }
+.welt-werte small { display: block; font-size: 10px; font-weight: 400; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-leise); }
+.welt-werte .welt-vermerk { flex: 1 1 100%; font-size: 13px; font-weight: 400; color: var(--text-leise); }
+.welt-stufe {
+  padding: 4px 10px; border-radius: 999px; font-size: 13px !important; text-transform: uppercase; letter-spacing: 0.05em;
+  background: var(--rost); color: #fff;
+}
+.welt-stufe.stufe-schwach { background: #6b6258; }
+.welt-stufe.stufe-normal  { background: #8a6a2e; }
+.welt-stufe.stufe-stark   { background: var(--rost); }
+.welt-stufe.stufe-monster { background: #7a2b5e; }
+
+.welt-felder { margin: 0 0 6px; display: grid; gap: 0; }
+.welt-felder > div {
+  display: grid; grid-template-columns: 110px 1fr; gap: 10px; padding: 6px 0 6px 10px;
+  border-top: 1px solid var(--linie); border-left: 3px solid transparent;
+}
+.welt-felder > div:first-child { border-top: none; }
+.welt-felder dt { font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-leise); padding-top: 2px; }
+.welt-felder dd { margin: 0; font-size: 15px; line-height: 1.45; min-width: 0; }
+.welt-felder .feld-geheim   { border-left-color: var(--feld-geheim); background: rgba(208,112,92,0.07); }
+.welt-felder .feld-geheim dt { color: var(--feld-geheim); }
+.welt-felder .feld-kampf    { border-left-color: var(--feld-kampf); background: rgba(232,177,83,0.08); }
+.welt-felder .feld-kampf dt { color: var(--feld-kampf); }
+.welt-felder .feld-gut      { border-left-color: var(--feld-gut); }
+.welt-felder .feld-gut dt   { color: var(--feld-gut); }
+.welt-felder .feld-vorlesen { border-left-color: var(--feld-vorlesen); }
+.welt-felder .feld-vorlesen dt { color: var(--feld-vorlesen); }
+.welt-felder .feld-vorlesen dd { font-style: italic; }
+.welt-felder .feld-tipp dd  { color: var(--text-leise); }
+@media (max-width: 420px) {
+  .welt-felder > div { grid-template-columns: 1fr; gap: 2px; }
+}
+.welt-absatz { margin: 0 0 6px !important; }
+.welt-karte.art-kreatur { border-top: 3px solid var(--rost); }
+.welt-karte.art-person  { border-top: 3px solid var(--messing); }
+.welt-karte.art-ort     { border-top: 3px solid var(--feld-vorlesen); }
+.welt-karte.art-geheimnis { border-top: 3px solid var(--feld-geheim); }
+.welt-karte.art-fraktion  { border-top: 3px solid var(--feld-gut); }
