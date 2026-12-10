@@ -520,25 +520,25 @@ function zeichneFall(behaelter) {
 
       <div class="bogen-gitter">
         <label class="feld"><span>Was ist passiert</span>
-          <textarea data-fall="passiert" rows="2">${sicher(fall.passiert || '')}</textarea></label>
+          <textarea data-fall="passiert" rows="2" class="auto-hoch">${sicher(fall.passiert || '')}</textarea></label>
         <label class="feld"><span>Wer war es</span>
-          <textarea data-fall="wer" rows="2">${sicher(fall.wer || '')}</textarea></label>
+          <textarea data-fall="wer" rows="2" class="auto-hoch">${sicher(fall.wer || '')}</textarea></label>
         <label class="feld"><span>Was wollte er</span>
-          <textarea data-fall="wollte" rows="2">${sicher(fall.wollte || '')}</textarea></label>
+          <textarea data-fall="wollte" rows="2" class="auto-hoch">${sicher(fall.wollte || '')}</textarea></label>
         <label class="feld"><span>Was ging schief</span>
-          <textarea data-fall="schief" rows="2">${sicher(fall.schief || '')}</textarea></label>
+          <textarea data-fall="schief" rows="2" class="auto-hoch">${sicher(fall.schief || '')}</textarea></label>
       </div>
       <label class="feld feld-betont"><span>Was passiert als Nächstes, wenn niemand eingreift</span>
-        <textarea data-fall="naechstes" rows="2">${sicher(fall.naechstes || '')}</textarea></label>
+        <textarea data-fall="naechstes" rows="2" class="auto-hoch">${sicher(fall.naechstes || '')}</textarea></label>
     </div>
 
     <div class="bogen-gitter">
       <div class="karte">
         <div class="karte-kopf"><h2>Die drei Erkenntnisse</h2>
           <span class="hinweis">Wozu die Gruppe kommen soll. Für jede: drei Hinweise, drei Orte, drei Fertigkeiten.</span></div>
-        <label class="feld"><span>1</span><input type="text" data-fall="erkenntnis1" value="${sicher(fall.erkenntnis1 || '')}"></label>
-        <label class="feld"><span>2</span><input type="text" data-fall="erkenntnis2" value="${sicher(fall.erkenntnis2 || '')}"></label>
-        <label class="feld"><span>3</span><input type="text" data-fall="erkenntnis3" value="${sicher(fall.erkenntnis3 || '')}"></label>
+        <label class="feld"><span>1</span><textarea data-fall="erkenntnis1" rows="1" class="auto-hoch">${sicher(fall.erkenntnis1 || '')}</textarea></label>
+        <label class="feld"><span>2</span><textarea data-fall="erkenntnis2" rows="1" class="auto-hoch">${sicher(fall.erkenntnis2 || '')}</textarea></label>
+        <label class="feld"><span>3</span><textarea data-fall="erkenntnis3" rows="1" class="auto-hoch">${sicher(fall.erkenntnis3 || '')}</textarea></label>
       </div>
 
       <div class="karte">
@@ -655,7 +655,29 @@ function zeichneFall(behaelter) {
 
   fallPaketVerdrahten();
   fallStraengeVerdrahten(behaelter, fall);
+  autoHoch(behaelter);
 }
+
+/* Textfelder im Fall zeigen immer ihren ganzen Inhalt: keine
+   Scrollbalken in kleinen Kästchen, das Feld wächst mit. Per Skript,
+   weil Safari „field-sizing: content“ nicht überall kann. Die Höhe
+   wird beim Zeichnen und bei jeder Eingabe neu gesetzt, und wenn
+   sich die Breite ändert (iPad drehen), weil dann die Zeilen anders
+   umbrechen. */
+const autoHochFelder = new Set();
+function hoeheAnpassen(el) {
+  el.style.height = 'auto';
+  el.style.height = (el.scrollHeight + 2) + 'px';
+}
+function autoHoch(behaelter) {
+  autoHochFelder.clear();
+  behaelter.querySelectorAll('textarea.auto-hoch').forEach(el => {
+    autoHochFelder.add(el);
+    hoeheAnpassen(el);
+    el.addEventListener('input', () => hoeheAnpassen(el));
+  });
+}
+window.addEventListener('resize', () => autoHochFelder.forEach(el => el.isConnected && hoeheAnpassen(el)));
 
 /* ------------------------------------------------------------
    STRÄNGE DES FALLS: Abschnitte mit Punkten zum Abhaken
@@ -692,7 +714,7 @@ function fallStraengeHtml(fall) {
       <li class="fall-punkt fall-punkt-bearbeiten">
         <div class="fall-punkt-felder">
           <input type="text" data-pt-text="${pi}" value="${sicher(p.text || '')}" aria-label="Punkt">
-          <textarea data-pt-info="${pi}" rows="2" aria-label="Erklärung" placeholder="Erklärung, Probe, Ort (freiwillig)">${sicher(p.info || '')}</textarea>
+          <textarea data-pt-info="${pi}" rows="2" class="auto-hoch" aria-label="Erklärung" placeholder="Erklärung, Probe, Ort (freiwillig)">${sicher(p.info || '')}</textarea>
         </div>
         <button type="button" class="loeschen" data-pt-weg="${pi}" aria-label="Punkt löschen">×</button>
       </li>`;
@@ -727,7 +749,7 @@ function fallStraengeHtml(fall) {
         </header>
         <div class="fall-balken"><i style="width:${punkte.length ? Math.round(n / punkte.length * 100) : 0}%"></i></div>
         ${bearbeiten
-          ? `<textarea class="fall-strang-hinweis-feld" data-ab-hinweis rows="2" placeholder="Hinweis zum Abschnitt (freiwillig)">${sicher(a.hinweis || '')}</textarea>`
+          ? `<textarea class="fall-strang-hinweis-feld auto-hoch" data-ab-hinweis rows="2" placeholder="Hinweis zum Abschnitt (freiwillig)">${sicher(a.hinweis || '')}</textarea>`
           : a.hinweis ? `<p class="fall-strang-hinweis">${sicher(a.hinweis)}</p>` : ''}
         <ul class="fall-punkte">${punkte.map((p, pi) => punktHtml(a, ai, p, pi)).join('')}</ul>
         <div class="zeile-eingabe fall-ergaenzen">

@@ -2471,3 +2471,7 @@ button.wert-kachel:active { background: rgba(201,143,42,0.18); border-top-color:
 .fall-ergaenzen input { font-size: 16px; }
 .fall-strang-weg { margin-top: 10px; }
 .fall-zurueck { margin-bottom: 12px; position: sticky; top: 8px; z-index: 5; }
+
+/* Mitwachsende Textfelder (sl.js, autoHoch): nie Scrollbalken,
+   nie abgeschnitten. Die Höhe setzt das Skript. */
+textarea.auto-hoch { overflow: hidden; resize: none; min-height: 44px; }
