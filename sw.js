@@ -10,12 +10,12 @@
    Offline-Speicher mit (siehe speicher.js).
    ============================================================ */
 
-const VERSION = 'dew-v36';
+const VERSION = 'dew-v37';
 
 const DATEIEN = [
   './', './index.html', './spiel.html', './regelwerk.html', './kampf-spickzettel.html', './session-0.html', './stil.css',
   './app.js', './speicher.js', './firebase-konfig.js', './regelwerk.js',
-  './charakter.js', './geteilt.js', './sl.js', './spieltisch.js', './hausregeln.js', './druckbogen.js', './beute.js',
+  './charakter.js', './geteilt.js', './sl.js', './spieltisch.js', './hausregeln.js', './druckbogen.js', './beute.js', './stadtplan.js',
   './daten/tabellen.js', './daten/tabellen-cirrusheim.js', './daten/beute-cirrusheim.js', './daten/sets.js', './daten/regeln.js', './daten/regeln-render.js', './daten/werte.js', './daten/verweise.js',
   './manifest.json', './icon-192.png', './icon-512.png'
 ];

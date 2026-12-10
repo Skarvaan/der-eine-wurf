@@ -21,7 +21,8 @@
 import { SLNotizen, Geteilt, Charaktere, Gruppen, Einladungen, Notizbuch } from './speicher.js';
 import { $, $$, sicher, status, sitzung, merkeAbo, zufall, nutzerTippt,
          merkeAenderung, hatOffeneAenderungen, alleSpeichern } from './app.js';
-import { SETS, setSchluessel, setsFuer, eintraegeVon } from './daten/sets.js';
+import { SETS, setSchluessel, setsFuer, eintraegeVon, ebenenFuer } from './daten/sets.js';
+import { stadtplanHtml, reittiereHtml, ebenenVon, UEBERALL } from './stadtplan.js';
 import { beuteHtml, bindeBeute } from './beute.js';
 import { druckeCharaktere } from './druckbogen.js';
 import { ATTRIBUTE, FERTIGKEITEN, wertZeile, bindeHilfe } from './daten/werte.js';
@@ -708,6 +709,15 @@ function lpVermerk(lp) {
   return String(lp).replace(/^\d+,?\s*/, '');
 }
 
+/** Kleine Marken „Stratus“, „Cumulus“ unter dem Titel (nur mit Set-Ebenen) */
+function ebenenMarken(e) {
+  const ebenen = ebenenFuer(sitzung.gruppe);
+  if (!ebenen) return '';
+  const alle = [...ebenen, UEBERALL];
+  const welche = ebenenVon(e, ebenen).map(k => alle.find(b => b.schluessel === k)).filter(Boolean);
+  return welche.length ? `<p class="welt-ebenen">${welche.map(b => `<span class="ebene-marke ebene-${b.schluessel}">${sicher(b.name)}</span>`).join('')}</p>` : '';
+}
+
 function weltKarteHtml(e) {
   const stufe = SZENE_STUFEN.includes(e.stufe) ? GEGNER_WERTE[e.stufe] : null;
   const zeilen = zeilenAus(e.text);
@@ -720,6 +730,7 @@ function weltKarteHtml(e) {
         <span class="marke ${e.art === 'geheimnis' ? 'sl' : 'nsc'}">${WELT_ARTEN[e.art] || 'Notiz'}</span>
       </div>
       ${e.kurz ? `<p class="welt-kurz">${sicher(e.kurz)}</p>` : ''}
+      ${ebenenMarken(e)}
       ${stufe ? `
       <div class="welt-werte" aria-label="Kampfwerte">
         <span class="welt-stufe stufe-${sicher(e.stufe)}">${sicher(stufe.name)}</span>
@@ -747,6 +758,10 @@ const SZENE_STUFEN = ['schwach', 'normal', 'stark', 'monster'];
 
 // Filter „Welt (privat)“ nach Art (leer = alle). Lebt nur im Modul.
 let weltFilter = '';
+// Ansicht in Welt (privat): 'eintraege' | 'plan' | 'reittiere'
+let weltAnsicht = 'eintraege';
+// Nach einem Sprung aus dem Plan: diesen Eintrag ansteuern
+let weltZiel = null;
 
 function zeichneWelt(behaelter) {
   const alleWelt = notizen.filter(n => n.typ === 'welt');
@@ -758,6 +773,9 @@ function zeichneWelt(behaelter) {
       || (a.reihe ?? 999) - (b.reihe ?? 999)
       || (a.titel || '').localeCompare(b.titel || ''));
   const anzahl = (art) => alleWelt.filter(n => n.art === art).length;
+  // Stadtplan gibt es nur, wenn das Set Ebenen kennt (Cirrusheim)
+  const ebenen = ebenenFuer(sitzung.gruppe);
+  const ansicht = ebenen ? weltAnsicht : 'eintraege';
 
   behaelter.innerHTML = `
     <div class="karte">
@@ -783,6 +801,15 @@ function zeichneWelt(behaelter) {
       <button type="button" class="knopf" id="btn-welt-paket">Einspielen</button>
     </details>
 
+    ${alleWelt.length && ebenen ? `
+    <div class="welt-ansicht" role="tablist" aria-label="Ansicht">
+      <button type="button" class="${weltAnsicht === 'eintraege' ? 'aktiv' : ''}" data-welt-ansicht="eintraege">Einträge</button>
+      <button type="button" class="${weltAnsicht === 'plan' ? 'aktiv' : ''}" data-welt-ansicht="plan">Stadtplan</button>
+      <button type="button" class="${weltAnsicht === 'reittiere' ? 'aktiv' : ''}" data-welt-ansicht="reittiere">Reittiere</button>
+    </div>` : ''}
+
+    ${ansicht === 'plan' ? stadtplanHtml(alleWelt, ebenen)
+    : ansicht === 'reittiere' ? reittiereHtml(alleWelt, ebenen, GEGNER_WERTE) : `
     ${alleWelt.length ? `
     <div class="untertabs welt-filter" role="tablist" aria-label="Nach Art filtern">
       <button type="button" class="untertab ${weltFilter ? '' : 'aktiv'}" data-welt-filter="">Alle (${alleWelt.length})</button>
@@ -791,8 +818,31 @@ function zeichneWelt(behaelter) {
     </div>` : ''}
 
     ${eintraege.length ? `<div class="bogen-gitter welt-gitter">${eintraege.map(weltKarteHtml).join('')}</div>`
-    : '<div class="karte"><p class="hinweis-schild">Noch nichts notiert. Drei Orte, drei Personen mit je einem Wunsch und einem Geheimnis — das trägt einen ganzen Abend.</p></div>'}
+    : '<div class="karte"><p class="hinweis-schild">Noch nichts notiert. Drei Orte, drei Personen mit je einem Wunsch und einem Geheimnis — das trägt einen ganzen Abend.</p></div>'}`}
   `;
+
+  // Achtung: data-welt-ansicht landet als dataset.weltAnsicht
+  behaelter.querySelectorAll('[data-welt-ansicht]').forEach(k => k.addEventListener('click', () => {
+    weltAnsicht = k.dataset.weltAnsicht;
+    zeichnen();
+  }));
+
+  // Sprung aus Stadtplan oder Reittieren zum Eintrag: Ansicht
+  // „Einträge“ ohne Filter, dann hinscrollen und kurz aufleuchten.
+  // Achtung: data-welt-zeige landet als dataset.weltZeige
+  behaelter.querySelectorAll('[data-welt-zeige]').forEach(k => k.addEventListener('click', () => {
+    weltAnsicht = 'eintraege'; weltFilter = ''; weltZiel = k.dataset.weltZeige;
+    zeichnen();
+  }));
+  if (weltZiel && ansicht === 'eintraege') {
+    const ziel = behaelter.querySelector(`.welt-karte[data-id="${CSS.escape(weltZiel)}"]`);
+    weltZiel = null;
+    if (ziel) {
+      ziel.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      ziel.classList.add('welt-blitz');
+      setTimeout(() => ziel.classList.remove('welt-blitz'), 2200);
+    }
+  }
 
   $('btn-welt-neu').addEventListener('click', async () => {
     const titel = $('welt-titel').value.trim();
@@ -896,6 +946,9 @@ function zeichneWelt(behaelter) {
           ${SZENE_STUFEN.map(k => `<option value="${k}"${e.stufe === k ? ' selected' : ''}>${sicher(GEGNER_WERTE[k]?.name || k)}</option>`).join('')}
         </select></label>
       </div>
+      ${ebenenFuer(sitzung.gruppe) ? `<fieldset class="feld b-ebenen"><legend>Ebenen (für den Stadtplan)</legend>
+        ${[...ebenenFuer(sitzung.gruppe), UEBERALL].map(b => `<label class="ebene-haken"><input type="checkbox" value="${b.schluessel}"${ebenenVon(e, ebenenFuer(sitzung.gruppe)).includes(b.schluessel) ? ' checked' : ''}> ${sicher(b.name)}</label>`).join('')}
+      </fieldset>` : ''}
       <label class="feld"><span>Kurz (ein Satz oben auf der Karte und auf dem Spieltisch)</span>
         <input type="text" class="b-kurz" value="${sicher(e.kurz || '')}"></label>
       <div class="feld"><span>Text (Zeilen wie „Besonderheit: …“ werden auf der Karte zu einer Tabelle)</span>${verlinkbar(`<textarea class="b-text" rows="10" aria-label="Text">${sicher(e.text || '')}</textarea>`)}</div>
@@ -909,7 +962,8 @@ function zeichneWelt(behaelter) {
         text:  kasten.querySelector('.b-text').value.trim(),
         kurz:  kasten.querySelector('.b-kurz').value.trim(),
         art:   kasten.querySelector('.b-art').value,
-        stufe: kasten.querySelector('.b-stufe').value || null
+        stufe: kasten.querySelector('.b-stufe').value || null,
+        ...(kasten.querySelector('.b-ebenen') ? { ebenen: [...kasten.querySelectorAll('.b-ebenen input:checked')].map(c => c.value) } : {})
       });
     });
     kasten.querySelector('.b-ab').addEventListener('click', zeichnen);
@@ -960,6 +1014,8 @@ async function paketEinspielen(roh) {
       if (stufe && !alt.stufe) aenderung.stufe = stufe;
       if (e.kurz && !alt.kurz) aenderung.kurz = String(e.kurz);
       if (alt.reihe == null) aenderung.reihe = i;
+      if (Array.isArray(e.ebenen) && !alt.ebenen) aenderung.ebenen = e.ebenen.map(String);
+      if (e.steckbrief && !alt.steckbrief) aenderung.steckbrief = true;
       if (Object.keys(aenderung).length) { await SLNotizen.aendern(gid, alt.id, aenderung); repariert++; }
       else doppelt++;
       continue;
@@ -970,6 +1026,8 @@ async function paketEinspielen(roh) {
       text: String(e.text || ''),
       kurz: String(e.kurz || ''),
       ...(SZENE_STUFEN.includes(e.stufe) ? { stufe: e.stufe } : {}),
+      ...(Array.isArray(e.ebenen) ? { ebenen: e.ebenen.map(String) } : {}),
+      ...(e.steckbrief ? { steckbrief: true } : {}),
       reihe: i,
       paket: String(paket?.paket || '')
     });

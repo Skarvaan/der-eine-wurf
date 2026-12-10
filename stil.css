@@ -2144,3 +2144,122 @@ button.wert-kachel:active { background: rgba(201,143,42,0.18); border-top-color:
 .welt-karte.art-ort     { border-top: 3px solid var(--feld-vorlesen); }
 .welt-karte.art-geheimnis { border-top: 3px solid var(--feld-geheim); }
 .welt-karte.art-fraktion  { border-top: 3px solid var(--feld-gut); }
+
+/* ============================================================
+   STADTPLAN UND REITTIERE (stadtplan.js) — Welt (privat), nur SL
+   ============================================================
+   Die Ebenen als gestapelte Bänder, oben hell (Sonne der Krone),
+   unten dunkel (Schlund). Links der Kopf mit Name und Stimmung,
+   rechts Knöpfe für alles, was dort lebt. Unter 700 px rutscht
+   der Kopf über den Inhalt. */
+:root {
+  --ebene-1: #e9c46a;   /* Krone: Sonne */
+  --ebene-2: #d39a5b;   /* Galerien: Messing */
+  --ebene-3: #b4442e;   /* Gewerk: Glut */
+  --ebene-4: #5f7f6e;   /* Geflecht: Seil und Moos */
+  --ebene-5: #9a7fd1;   /* Schlund: Gewitter */
+  --ebene-0: #7d8794;   /* überall, ohne Ebene */
+}
+.welt-ansicht { display: flex; gap: 0; margin: 4px 0 12px; border: 1px solid var(--linie); border-radius: 10px; overflow: hidden; }
+.welt-ansicht button {
+  flex: 1; min-height: 44px; border: none; background: var(--flaeche-hoch); color: var(--text);
+  font-size: 15px; font-weight: 600; cursor: pointer; border-right: 1px solid var(--linie);
+}
+.welt-ansicht button:last-child { border-right: none; }
+.welt-ansicht button.aktiv { background: var(--messing); color: #1b1611; }
+
+.plan { display: grid; gap: 0; }
+.plan-legende { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0 0 10px; font-size: 13px; color: var(--text-leise); }
+.plan-legende span { display: inline-flex; align-items: center; gap: 5px; }
+.plan-band {
+  --farbe: var(--ebene-0);
+  display: grid; grid-template-columns: 200px 1fr; min-width: 0;
+  border: 1px solid var(--linie); border-left: 6px solid var(--farbe); border-top: none;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--farbe) 16%, transparent), transparent 260px), var(--flaeche-hoch);
+}
+.plan-band:first-of-type, .plan-legende + .plan-band { border-top: 1px solid var(--linie); border-radius: 10px 10px 0 0; }
+.plan-band:last-child { border-radius: 0 0 10px 10px; }
+.plan-band.ebene-1 { --farbe: var(--ebene-1); }
+.plan-band.ebene-2 { --farbe: var(--ebene-2); }
+.plan-band.ebene-3 { --farbe: var(--ebene-3); }
+.plan-band.ebene-4 { --farbe: var(--ebene-4); }
+.plan-band.ebene-5 { --farbe: var(--ebene-5); background: linear-gradient(90deg, color-mix(in srgb, var(--farbe) 22%, transparent), rgba(0,0,0,0.25)), var(--flaeche-hoch); }
+.plan-band.plan-ueberall, .plan-band.plan-ohne { --farbe: var(--ebene-0); margin-top: 12px; border-top: 1px solid var(--linie); border-radius: 10px; }
+.plan-kopf { padding: 12px; min-width: 0; border-right: 1px dashed var(--linie); }
+.plan-kopf h3 { margin: 0; font-family: 'Cinzel', serif; font-size: 20px; color: var(--farbe); }
+.plan-beiname { margin: 0 0 6px; font-style: italic; color: var(--text); }
+.plan-stimmung { margin: 0 0 8px; font-size: 13px; color: var(--text-leise); }
+.plan-fakten { margin: 0 0 8px; font-size: 13px; }
+.plan-fakten div { margin-bottom: 4px; }
+.plan-fakten dt { display: inline; color: var(--text-leise); text-transform: uppercase; font-size: 11px; letter-spacing: 0.04em; }
+.plan-fakten dt::after { content: ' '; }
+.plan-fakten dd { display: inline; margin: 0; }
+.plan-mehr {
+  min-height: 36px; padding: 4px 10px; border: 1px solid var(--farbe); border-radius: 8px;
+  background: transparent; color: var(--text); font-size: 13px; cursor: pointer;
+}
+.plan-inhalt { padding: 10px 12px; min-width: 0; display: grid; gap: 10px; }
+.plan-gruppe h4 { margin: 0 0 6px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-leise); }
+.plan-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.plan-chip {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 6px 12px;
+  border: 1px solid var(--linie); border-radius: 999px; background: var(--flaeche);
+  color: var(--text); font-size: 15px; cursor: pointer; text-align: left;
+}
+.plan-chip:hover, .plan-chip:focus-visible { border-color: var(--messing); }
+.plan-chip small { font-size: 11px; color: var(--text-leise); text-transform: uppercase; letter-spacing: 0.04em; }
+.plan-chip.art-person   { border-color: color-mix(in srgb, var(--messing) 55%, var(--linie)); }
+.plan-chip.art-fraktion { border-style: dashed; }
+.plan-chip.art-kreatur  { border-color: color-mix(in srgb, var(--rost) 55%, var(--linie)); }
+.plan-punkt { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #6b6258; flex: none; }
+.plan-punkt.stufe-normal  { background: #c29a4e; }
+.plan-punkt.stufe-stark   { background: var(--rost); }
+.plan-punkt.stufe-monster { background: #b04a95; }
+@media (max-width: 700px) {
+  .plan-band { grid-template-columns: 1fr; }
+  .plan-kopf { border-right: none; border-bottom: 1px dashed var(--linie); }
+}
+
+/* Ebenen-Marken auf den Eintragskarten */
+.welt-ebenen { display: flex; flex-wrap: wrap; gap: 4px; margin: -4px 0 8px !important; white-space: normal !important; }
+.ebene-marke {
+  padding: 1px 8px; border-radius: 999px; font-size: 12px; border: 1px solid var(--ebene-0); color: var(--text-leise);
+}
+.ebene-marke.ebene-cirrus  { border-color: var(--ebene-1); }
+.ebene-marke.ebene-alto    { border-color: var(--ebene-2); }
+.ebene-marke.ebene-cumulus { border-color: var(--ebene-3); }
+.ebene-marke.ebene-stratus { border-color: var(--ebene-4); }
+.ebene-marke.ebene-nimbus  { border-color: var(--ebene-5); }
+.b-ebenen { border: 1px solid var(--linie); border-radius: 8px; padding: 6px 10px; display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.b-ebenen legend { font-size: 14px; color: var(--text-leise); padding: 0 4px; }
+.ebene-haken { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-size: 16px; }
+.ebene-haken input { width: 20px; height: 20px; }
+
+/* Sprung aus dem Plan: Ziel leuchtet kurz auf */
+.welt-karte.welt-blitz { animation: welt-blitz 2.2s ease-out; }
+@keyframes welt-blitz {
+  0%, 40% { box-shadow: 0 0 0 3px var(--messing); }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+
+/* Reittiere: Karten nebeneinander */
+.reit-gitter { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+.reit-karte {
+  display: flex; flex-direction: column; gap: 6px; padding: 12px; min-width: 0;
+  border: 1px solid var(--linie); border-top: 3px solid var(--ebene-4); border-radius: 10px; background: var(--flaeche-hoch);
+}
+.reit-name {
+  align-self: flex-start; min-height: 44px; padding: 0; border: none; background: none; cursor: pointer;
+  font-family: 'Cinzel', serif; font-size: 19px; font-weight: 700; color: var(--messing); text-align: left;
+}
+.reit-was { margin: 0; font-style: italic; color: var(--text-leise); }
+.reit-werte { margin: 0; font-size: 14px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.reit-felder { margin: 0; display: grid; gap: 0; }
+.reit-felder > div { display: grid; grid-template-columns: 86px 1fr; gap: 8px; padding: 5px 0 5px 8px; border-top: 1px solid var(--linie); border-left: 3px solid transparent; }
+.reit-felder dt { font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-leise); padding-top: 3px; }
+.reit-felder dd { margin: 0; font-size: 14px; line-height: 1.4; min-width: 0; }
+.reit-felder .feld-kampf  { border-left-color: var(--feld-kampf); }
+.reit-felder .feld-geheim { border-left-color: var(--feld-geheim); }
+.reit-wo { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: auto; padding-top: 8px; border-top: 1px dashed var(--linie); font-size: 13px; }
+.reit-wo .plan-chip { min-height: 36px; font-size: 14px; padding: 4px 10px; }
+.reit-wo-titel { font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-leise); }

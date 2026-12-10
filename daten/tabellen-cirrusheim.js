@@ -647,3 +647,28 @@ export const KOMBIS_CIRRUSHEIM = [
     ]
   }
 ];
+
+/* ------------------------------------------------------------
+   EBENEN — für den Stadtplan der SL (Spielleitung → Welt (privat))
+   ------------------------------------------------------------
+   Von oben nach unten. „woerter“ sind die Wörter, an denen der
+   Stadtplan einen eigenen Eintrag ohne feste Ebene erkennt (Zeile
+   „Ebene:“ oder „Wo:“). Nur Allgemeinwissen, was jedes Kind in
+   der Stadt weiß: Name, Spitzname, Stimmung. */
+export const EBENEN_CIRRUSHEIM = [
+  { schluessel: 'cirrus',  name: 'Cirrus',  beiname: 'die Krone',
+    stimmung: 'Gärten, Sonne, saubere Luft, Stille',
+    woerter: ['cirrus', 'krone'] },
+  { schluessel: 'alto',    name: 'Alto',    beiname: 'die Galerien',
+    stimmung: 'laut, eitel, alles käuflich',
+    woerter: ['alto', 'galerien', 'luftschiffhafen'] },
+  { schluessel: 'cumulus', name: 'Cumulus', beiname: 'das Gewerk',
+    stimmung: 'Dampf, Ruß, Schichtglocken',
+    woerter: ['cumulus', 'gewerk', 'lotplatz'] },
+  { schluessel: 'stratus', name: 'Stratus', beiname: 'das Geflecht',
+    stimmung: 'Netze, Seile, nie Sonne',
+    woerter: ['stratus', 'geflecht', 'tauwerk'] },
+  { schluessel: 'nimbus',  name: 'Nimbus',  beiname: 'der Schlund',
+    stimmung: 'Wolkenmeer, Wetter, Stimmen',
+    woerter: ['nimbus', 'schlund', 'wolkenmeer'] }
+];

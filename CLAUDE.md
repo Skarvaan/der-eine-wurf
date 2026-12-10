@@ -53,6 +53,7 @@ daten/sets.js         Tabellen-Sets (Grundset, Cirrusheim …), aktives Set
 daten/tabellen-cirrusheim.js  Set „Cirrusheim“ (nur allgemein Bekanntes!)
 daten/beute-cirrusheim.js     Beute-Daten des Sets (Arten, Stufen, Funde)
 beute.js              Beute-Generator der SL (Spieltisch + Tabellen)
+stadtplan.js          Stadtplan (Ebenen) und Reittiere in Welt (privat)
 daten/werte.js        ATTRIBUTE, FERTIGKEITEN und die „?“-Schnellhilfe
                       (Texte aus regeln.js) — für charakter.js UND sl.js
 ```
@@ -354,6 +355,19 @@ die Werte aus der Tabelle „Gegner“. Erneutes Einspielen sortiert
 Einträge, die eine ältere App-Fassung als „Notiz“ abgelegt hat, in
 ihre richtige Art um (Schlüssel Art + Titel, Text bleibt unangetastet).
 Art und Stufe lassen sich auch unter „Ändern“ setzen.
+
+**Stadtplan und Reittiere** (`stadtplan.js`, nur wenn das Set `ebenen`
+hat, siehe `ebenenFuer()` in daten/sets.js): Umschalter „Einträge |
+Stadtplan | Reittiere“ über Welt (privat). Der Plan stapelt die Ebenen
+als Bänder und zeigt die Einträge als Knöpfe (`data-welt-zeige` springt
+zur Karte). Ebene eines Eintrags: Feld `ebenen: [schluessel]` (Paket
+oder Häkchen unter „Ändern“), sonst die Zeile „Ebene:“/„Wo:“ über die
+`woerter` der Ebenen; `ueberall` ist ein eigenes Band. Einträge mit
+`steckbrief: true` füllen den Kopf ihres Bandes. Reittiere = Kreaturen
+mit Titel „Reittier …“ oder Zeile „Wer reitet:“; ihre Ställe sind Orte,
+deren Text den Tiernamen nennt. Erneutes Einspielen ergänzt fehlende
+`ebenen`. Pakete der SL: `cirrusheim-orte-SL.json` (Ebenen, Häuser,
+Märkte, Ställe) kommt zu den beiden anderen dazu.
 
 ## SL ändert Charaktere (Spielleitung → Charaktere)
 

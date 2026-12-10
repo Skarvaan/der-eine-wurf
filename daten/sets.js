@@ -20,7 +20,7 @@
    ============================================================ */
 
 import { TABELLEN, KOMBIS } from './tabellen.js';
-import { TABELLEN_CIRRUSHEIM, KOMBIS_CIRRUSHEIM } from './tabellen-cirrusheim.js';
+import { TABELLEN_CIRRUSHEIM, KOMBIS_CIRRUSHEIM, EBENEN_CIRRUSHEIM } from './tabellen-cirrusheim.js';
 import { BEUTE_CIRRUSHEIM } from './beute-cirrusheim.js';
 
 export const SETS = {
@@ -36,7 +36,9 @@ export const SETS = {
     tabellen: TABELLEN_CIRRUSHEIM,
     kombis: KOMBIS_CIRRUSHEIM,
     // Beute-Generator der SL (beute.js). Sets ohne beute zeigen dort nur einen Hinweis.
-    beute: BEUTE_CIRRUSHEIM
+    beute: BEUTE_CIRRUSHEIM,
+    // Stadtplan der SL in Welt (privat): Ebenen von oben nach unten
+    ebenen: EBENEN_CIRRUSHEIM
   }
 };
 
@@ -48,6 +50,11 @@ export function setSchluessel(gruppe) {
 /** Beute-Daten des Sets dieser Runde, oder null */
 export function beuteFuer(gruppe) {
   return SETS[setSchluessel(gruppe)].beute || null;
+}
+
+/** Ebenen (Stadtplan) des Sets dieser Runde, oder null */
+export function ebenenFuer(gruppe) {
+  return SETS[setSchluessel(gruppe)].ebenen || null;
 }
 
 /** Alle Tabellen beider Sets zum Nachschlagen per Pfad. Die
