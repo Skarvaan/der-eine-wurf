@@ -302,7 +302,7 @@ function leer() {
     besitzer: sitzung.nutzer.uid,
     name: '', attribute, fertigkeiten,
     staerken: ['', ''], makel: [''],
-    hintergrund: '', anker: '', riss: '', ausruestung: '',
+    hintergrund: '', anker: '', riss: '', ausruestung: '', geld: '',
     lp: 14, stab: 14, sp: 0,
     fp: 0, bonusLp: 0, bonusStab: 0,
     narben: [], tick: '',
@@ -592,6 +592,8 @@ function zeichneBaukasten(behaelter) {
         textfeld('riss', c.riss, 'Riss', 'Der Fall, wegen dem sie gehen musste, ist nicht abgeschlossen'))}
       <label class="feld"><span>Ausrüstung — Waffe, Werkzeug, drei besondere Gegenstände</span>
         <textarea data-feld="ausruestung" rows="3">${sicher(c.ausruestung)}</textarea></label>
+      <label class="feld"><span>Geld (wenn eure Welt Münzen hat, sonst arm, kommt zurecht oder reich)</span>
+        <input type="text" data-feld="geld" value="${sicher(c.geld || '')}" placeholder="z. B. 7 Nieten"></label>
     </div>
 
     <div class="karte">
@@ -862,6 +864,7 @@ function zeichneSpielbogen(behaelter) {
         ${feldMitHilfe('anker', 'Anker (was dir Halt gibt)', textfeld('anker', c.anker, 'Anker'))}`}
         ${feldMitHilfe('riss', 'Riss (welches Problem offen ist)', textfeld('riss', c.riss, 'Riss'))}
         <label class="feld"><span>Ausrüstung (sechs Dinge am Körper)</span><textarea data-feld="ausruestung" rows="3">${sicher(c.ausruestung)}</textarea></label>
+        <label class="feld"><span>Geld</span><input type="text" data-feld="geld" value="${sicher(c.geld || '')}" placeholder="z. B. 3 Räder, 4 Nieten"></label>
         ${istWesen
           ? `<p class="warnschild">Schlaf, Ruhe und ein abgeschlossenes Abenteuer geben dir <b>keine</b> Stabilität zurück. Nur dein Ventil: <b>${sicher((c.ventil || '').trim() || 'noch nicht festgelegt')}</b>, 1W6 einmal pro Spielabend.</p>`
           : '<p class="hinweis-schild">Zeit mit dem Anker gibt 1W6 Stabilität zurück, einmal pro Spielabend.</p>'}

@@ -369,6 +369,17 @@ deren Text den Tiernamen nennt. Erneutes Einspielen ergänzt fehlende
 `ebenen`. Pakete der SL: `cirrusheim-orte-SL.json` (Ebenen, Häuser,
 Märkte, Ställe) kommt zu den beiden anderen dazu.
 
+**Spielerpakete fürs Weltbuch:** Ein Paket mit `ziel: 'weltbuch'`
+(Einträge mit `bereich`) landet nach einer Rückfrage direkt in
+`geteilt` als `typ: 'welt'` (`weltbuchPaketEinspielen()` in sl.js),
+gleicher Titel wird übersprungen. Nur reines Spielerwissen hinein.
+Weltbuch und Welt (privat) zeichnen „Feld: Inhalt“-Zeilen mit
+`feldTextHtml()` aus daten/verweise.js als Tabelle. Cirrusheim-Geld
+(nur im Paket `cirrusheim-spielerwissen.json` der SL): Niete, Rad
+(= 10 Nieten), Krone (= 10 Räder), Schein (= 10 Kronen); Startgeld
+arm 2W6 Nieten, kommt zurecht 2W6 Räder, reich 2W6 Kronen. Der Bogen
+hat dafür das Textfeld `geld` (charakter.js, Druckbogen, SL-Ansicht).
+
 ## SL ändert Charaktere (Spielleitung → Charaktere)
 
 Jede Karte zeigt „Gespielt von …“ (aus `gruppe.mitglieder[besitzer]`).

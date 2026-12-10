@@ -2119,7 +2119,7 @@ button.wert-kachel:active { background: rgba(201,143,42,0.18); border-top-color:
 
 .welt-felder { margin: 0 0 6px; display: grid; gap: 0; }
 .welt-felder > div {
-  display: grid; grid-template-columns: 110px 1fr; gap: 10px; padding: 6px 0 6px 10px;
+  display: grid; grid-template-columns: minmax(110px, 38%) 1fr; gap: 10px; padding: 6px 0 6px 10px;
   border-top: 1px solid var(--linie); border-left: 3px solid transparent;
 }
 .welt-felder > div:first-child { border-top: none; }

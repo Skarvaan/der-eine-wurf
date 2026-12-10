@@ -27,7 +27,7 @@
 
 import { Geteilt, Wissen, Charaktere, Gruppen } from './speicher.js';
 import { $, $$, sicher, sitzung, merkeAbo, zeitpunkt, status, nutzerTippt, hatOffeneAenderungen } from './app.js';
-import { textMitVerweisen, verlinkbar, verweisQuelleSetzen, rueckverweiseHtml } from './daten/verweise.js';
+import { textMitVerweisen, verlinkbar, verweisQuelleSetzen, rueckverweiseHtml, feldTextHtml } from './daten/verweise.js';
 import { symbol } from './daten/regeln-render.js';
 
 const TYP_BEZEICHNUNG = {
@@ -594,7 +594,7 @@ function eintrag(e) {
       </div>
       ${e.typ === 'welt' && aktiverTyp !== 'welt' ? `<p class="leise eintrag-bereich">Weltbuch · ${sicher(bereichVon(e))}</p>` : ''}
       ${e.bild ? `<img src="${sicher(e.bild)}" alt="" style="max-width:100%;border-radius:8px;margin-bottom:8px">` : ''}
-      <p>${textMitVerweisen(e.text || '')}</p>
+      ${e.typ === 'welt' ? feldTextHtml(e.text) : `<p>${textMitVerweisen(e.text || '')}</p>`}
       ${rueckverweiseHtml(e.typ, e.titel)}
       <div class="eintrag-fuss">
         <span class="leise" style="font-size:13px">${sicher(e.autorName || '')} · ${zeitpunkt(e.angelegt)}</span>

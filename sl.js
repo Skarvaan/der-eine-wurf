@@ -26,7 +26,7 @@ import { stadtplanHtml, reittiereHtml, ebenenVon, UEBERALL } from './stadtplan.j
 import { beuteHtml, bindeBeute } from './beute.js';
 import { druckeCharaktere } from './druckbogen.js';
 import { ATTRIBUTE, FERTIGKEITEN, wertZeile, bindeHilfe } from './daten/werte.js';
-import { textMitVerweisen, verlinkbar } from './daten/verweise.js';
+import { textMitVerweisen, verlinkbar, feldTextHtml } from './daten/verweise.js';
 import { REGELN } from './daten/regeln.js';
 
 const WELT_ARTEN = {
@@ -218,6 +218,8 @@ function slTextfelderHtml(c) {
       ${feld('riss', 'Riss', c.riss)}
       <label class="feld"><span>Ausrüstung</span>
         <textarea data-sl-feld="ausruestung" rows="3">${sicher(c.ausruestung || '')}</textarea></label>
+      <label class="feld"><span>Geld</span>
+        <input type="text" data-sl-feld="geld" value="${sicher(c.geld || '')}"></label>
       <label class="feld"><span>Narben (eine pro Zeile)</span>
         <textarea data-sl-feld="narben" rows="2">${sicher((c.narben || []).join(NEUE_ZEILE))}</textarea></label>
       <button type="button" class="knopf knopf-haupt" data-sl-texte>Texte speichern</button>
@@ -282,7 +284,8 @@ function charakterKarteHtml(c) {
       </p>` : ''}
 
       ${(c.ausruestung || '').trim() ? `
-      <p class="hinweis-schild" style="margin-top:10px;white-space:pre-line"><b>Ausrüstung:</b> ${sicher(c.ausruestung)}</p>` : ''}`}
+      <p class="hinweis-schild" style="margin-top:10px;white-space:pre-line"><b>Ausrüstung:</b> ${sicher(c.ausruestung)}</p>` : ''}
+      ${(c.geld || '').trim() ? `<p class="hinweis-schild" style="margin-top:6px"><b>Geld:</b> ${sicher(c.geld)}</p>` : ''}`}
 
       <!-- Das Notizbuch liegt in einer eigenen Sammlung (nur Besitzer
            und SL lesen). Erst auf Knopfdruck laden: sonst hinge an
@@ -437,7 +440,7 @@ function bindeSlBearbeiten(behaelter) {
       .map(el => el.value.trim());
     const aenderung = {
       name: wert('name'), hintergrund: wert('hintergrund'),
-      anker: wert('anker'), riss: wert('riss'), ausruestung: wert('ausruestung'),
+      anker: wert('anker'), riss: wert('riss'), ausruestung: wert('ausruestung'), geld: wert('geld'),
       // Leere Zeilen am Ende fallen weg, leere in der Mitte bleiben
       // stehen, damit die Reihenfolge erhalten bleibt.
       // Bei Wesen ist nur Stärke 1 sichtbar; die übrigen bleiben
@@ -679,30 +682,6 @@ const FELD_STIL = {
   'Spielertext': 'vorlesen', 'Am Tisch': 'tipp'
 };
 
-/** Zerlegt den Text in Zeilen: { name, wert } für „Feld: Inhalt“,
-    { absatz } für alles andere. Die Reihenfolge bleibt erhalten. */
-function zeilenAus(text) {
-  return String(text || '').split('\n').filter(z => z.trim()).map(zeile => {
-    const t = zeile.match(/^([A-ZÄÖÜ][^:]{0,28}):\s+(.+)$/);
-    return t ? { name: t[1].trim(), wert: t[2].trim() } : { absatz: zeile.trim() };
-  });
-}
-
-/** Felder als Tabelle, freie Absätze an ihrer Stelle dazwischen. */
-function zeilenHtml(zeilen) {
-  let html = '', offen = false;
-  zeilen.forEach(z => {
-    if (z.name) {
-      if (!offen) { html += '<dl class="welt-felder">'; offen = true; }
-      html += `<div class="${FELD_STIL[z.name] ? 'feld-' + FELD_STIL[z.name] : ''}"><dt>${sicher(z.name)}</dt><dd>${textMitVerweisen(z.wert)}</dd></div>`;
-    } else {
-      if (offen) { html += '</dl>'; offen = false; }
-      html += `<p class="welt-absatz">${textMitVerweisen(z.absatz)}</p>`;
-    }
-  });
-  return html + (offen ? '</dl>' : '');
-}
-
 /** „40, ist zweimal pro Runde dran“ → „ist zweimal pro Runde dran“,
     „fällt beim ersten Treffer“ bleibt, „15“ → leer */
 function lpVermerk(lp) {
@@ -720,9 +699,6 @@ function ebenenMarken(e) {
 
 function weltKarteHtml(e) {
   const stufe = SZENE_STUFEN.includes(e.stufe) ? GEGNER_WERTE[e.stufe] : null;
-  const zeilen = zeilenAus(e.text);
-  // Nur eine Feldzeile in einem sonst freien Text: lieber als Text lassen
-  const alsTabelle = zeilen.filter(z => z.name).length >= 2;
   return `
     <article class="eintrag welt-karte art-${sicher(e.art || 'notiz')}" data-id="${e.id}">
       <div class="eintrag-kopf">
@@ -740,7 +716,7 @@ function weltKarteHtml(e) {
         <span><small>LP</small>${Number.isNaN(parseInt(stufe.lp, 10)) ? 1 : parseInt(stufe.lp, 10)}</span>
         ${lpVermerk(stufe.lp) ? `<span class="welt-vermerk">${sicher(lpVermerk(stufe.lp))}</span>` : ''}
       </div>` : ''}
-      ${alsTabelle ? zeilenHtml(zeilen) : `<p class="welt-absatz">${textMitVerweisen(e.text || '')}</p>`}
+      ${feldTextHtml(e.text, name => FELD_STIL[name] ? 'feld-' + FELD_STIL[name] : '')}
       <div class="eintrag-fuss">
         <button type="button" class="knopf-klein" data-welt-aendern="${e.id}">Ändern</button>
         ${e.art === 'person' || e.art === 'kreatur' ? `<button type="button" class="knopf-klein" data-welt-szene="${e.id}">In die Szene</button>` : ''}
@@ -984,11 +960,43 @@ function zeichneWelt(behaelter) {
  * öffentlich abrufbar. In "sl" lesen laut firestore.rules nur
  * die SL.
  */
+/* Ein Paket mit ziel: 'weltbuch' ist Spielerwissen (Preise,
+   Gesetze, Alltag). Es landet NICHT in Welt (privat), sondern
+   direkt im Weltbuch in „Gemeinsam“, und das lesen alle. Darum
+   vorher fragen: Ein falsch beschriftetes SL-Paket würde sonst
+   Geheimnisse ausplaudern. Gleicher Titel im Weltbuch wird
+   übersprungen. */
+async function weltbuchPaketEinspielen(paket, liste) {
+  if (!confirm(`„${paket.paket || 'Paket'}“ ist Spielerwissen: ${liste.length} Einträge landen im Weltbuch, und ALLE in der Runde können sie lesen. Einspielen?`)) return;
+  // Einmal lesen, was schon im Weltbuch steht, dann Abo beenden
+  const vorhanden = await new Promise(fertig => {
+    let ab = null, erledigt = false;
+    ab = Geteilt.abonnieren(gid, alle => {
+      if (erledigt) return;
+      erledigt = true;
+      fertig(alle);
+      setTimeout(() => ab && ab());
+    });
+  });
+  const titel = new Set(vorhanden.filter(x => x.typ === 'welt').map(x => (x.titel || '').trim().toLowerCase()));
+  let neu = 0, doppelt = 0;
+  for (const e of liste) {
+    const t = String(e?.titel || '').trim();
+    if (!t) continue;
+    if (titel.has(t.toLowerCase())) { doppelt++; continue; }
+    titel.add(t.toLowerCase());
+    await Geteilt.anlegen(gid, { typ: 'welt', bereich: String(e.bereich || 'Sonstiges'), titel: t, text: String(e.text || ''), bild: '' });
+    neu++;
+  }
+  status([`${neu} Einträge im Weltbuch`, doppelt && `${doppelt} standen schon drin`].filter(Boolean).join(', '));
+}
+
 async function paketEinspielen(roh) {
   let paket;
   try { paket = JSON.parse(roh); } catch { status('Das ist kein gültiges Paket (JSON-Fehler)'); return; }
   const liste = Array.isArray(paket) ? paket : paket?.eintraege;
   if (!Array.isArray(liste) || !liste.length) { status('Im Paket stehen keine Einträge'); return; }
+  if (paket?.ziel === 'weltbuch') { await weltbuchPaketEinspielen(paket, liste); return; }
   // Vorhandene Einträge nach Titel. Wurde ein Paket schon einmal mit
   // einer älteren App-Fassung eingespielt, die eine Art noch nicht
   // kannte (z. B. „Kreatur“), stehen die Einträge als „Notiz“ da.

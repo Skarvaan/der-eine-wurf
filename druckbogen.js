@@ -154,7 +154,7 @@ function blatt(c, extra = {}) {
 
       <div class="db-kasten">
         <h2>${istWesen ? 'Riss, Ausrüstung' : 'Anker, Riss, Ausrüstung'}</h2>
-        ${istWesen ? '' : zeile('Anker', c.anker)}${zeile('Riss', c.riss)}${zeile('Ausrüstung', c.ausruestung)}
+        ${istWesen ? '' : zeile('Anker', c.anker)}${zeile('Riss', c.riss)}${zeile('Ausrüstung', c.ausruestung)}${zeile('Geld', c.geld)}
         ${!((istWesen ? '' : c.anker) || c.riss || c.ausruestung || '').trim() ? '<p class="db-leer">Noch nichts eingetragen.</p>' : ''}
         ${istWesen ? '' : '<p class="db-hinweis">Zeit mit dem Anker gibt 1W6 Stabilität zurück, einmal pro Spielabend.</p>'}
       </div>

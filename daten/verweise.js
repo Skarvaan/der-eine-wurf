@@ -89,6 +89,33 @@ export function textMitVerweisen(roh) {
   return verweiseErsetzen(maskiert(roh));
 }
 
+/**
+ * Text mit Zeilen „Feld: Inhalt“ als Tabelle (dl.welt-felder),
+ * freie Absätze an ihrer Stelle dazwischen. Benutzt von Welt
+ * (privat) in sl.js und vom Weltbuch in geteilt.js, damit Preis-
+ * listen und Steckbriefe auf einen Blick lesbar sind.
+ * Mit weniger als zwei Feldzeilen bleibt es ein normaler Absatz.
+ * stilVon(feldname) → Zusatzklasse („feld-geheim“ …) oder ''.
+ */
+export function feldTextHtml(roh, stilVon = () => '') {
+  const zeilen = String(roh || '').split('\n').filter(z => z.trim()).map(zeile => {
+    const t = zeile.match(/^([A-ZÄÖÜ0-9][^:]{0,40}):\s+(.+)$/);
+    return t ? { name: t[1].trim(), wert: t[2].trim() } : { absatz: zeile.trim() };
+  });
+  if (zeilen.filter(z => z.name).length < 2) return `<p class="welt-absatz">${textMitVerweisen(roh || '')}</p>`;
+  let html = '', offen = false;
+  zeilen.forEach(z => {
+    if (z.name) {
+      if (!offen) { html += '<dl class="welt-felder">'; offen = true; }
+      html += `<div class="${stilVon(z.name)}"><dt>${maskiert(z.name)}</dt><dd>${textMitVerweisen(z.wert)}</dd></div>`;
+    } else {
+      if (offen) { html += '</dl>'; offen = false; }
+      html += `<p class="welt-absatz">${textMitVerweisen(z.absatz)}</p>`;
+    }
+  });
+  return html + (offen ? '</dl>' : '');
+}
+
 /* ------------------------------------------------------------
    Quellen: wer kann verlinkt werden, wer verlinkt wohin
    ------------------------------------------------------------ */

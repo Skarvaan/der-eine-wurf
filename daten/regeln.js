@@ -865,7 +865,7 @@ export const REGELN = [
       { icon: 'tasche',  titel: 'Was du trägst', text: 'Sechs Dinge am Körper. Eine schwere Rüstung zählt doppelt. Kleinkram schreibt niemand auf.' },
       { icon: 'schluessel', titel: 'Was Ausrüstung bringt', text: 'Sie macht etwas möglich oder gibt Vorteil. Fehlt sie, gibt es Nachteil. Mehr nicht.' },
       { icon: 'blitz',   titel: 'Verbraucht', text: 'Bei einer natürlichen 1 ist aus, was du gerade benutzt: die Munition, das Lampenöl, der letzte Dietrich.' },
-      { icon: 'muenze',  titel: 'Geld', text: 'Du bist arm, kommst zurecht oder bist reich. Es gibt keine Preislisten.' }
+      { icon: 'muenze',  titel: 'Geld', text: 'Du bist arm, kommst zurecht oder bist reich. Das Regelwerk hat keine Preislisten. Hat eure Welt eigene Münzen und Preise, stehen sie im Weltbuch, und auf dem Bogen steht, was du im Beutel hast.' }
     ],
     beispiele: [
       { genre: 'fantasy', text: 'Ohne Seil kommt niemand in die Schlucht. Mit Seil ist es ein normaler Wurf. Mit dem Elfenseil, das sich von selbst festknotet, gibt es Vorteil.' }
