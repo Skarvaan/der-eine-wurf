@@ -41,6 +41,7 @@ import { karteHtml } from './daten/regeln-render.js';
 import { textMitVerweisen, verlinkbar } from './daten/verweise.js';
 import { SETS, setsFuer, eintraegeVon } from './daten/sets.js';
 import { beuteHtml, bindeBeute } from './beute.js';
+import { ortgenHtml, bindeOrtgen } from './ortgen.js';
 
 /* ------------------------------------------------------------
    Gegnerstufen — aus der Tabelle „Gegner“ in daten/regeln.js
@@ -157,6 +158,7 @@ function zeichnen() {
       <a href="#tisch-festhalten">Festhalten</a>
       <a href="#tisch-notieren">Notieren</a>
       <a href="#tisch-erfinden">Erfinden</a>
+      <a href="#tisch-ort">Ort</a>
       <a href="#tisch-beute">Beute</a>
       <a href="#tisch-spick">Spickzettel</a>
       <a href="#tisch-hausregeln">Hausregeln</a>
@@ -168,12 +170,14 @@ function zeichnen() {
       ${notierenHtml()}
     </div>
     ${erfindenHtml()}
+    ${ortgenHtml({ id: 'tisch-ort' })}
     ${beuteHtml({ id: 'tisch-beute' })}
     ${spickHtml()}
     ${hausregelnHtml()}`;
 
   binde(behaelter);
   bindeBeute(behaelter);
+  bindeOrtgen(behaelter, { speichern: (titel, text) => SLNotizen.anlegen(gid, { typ: 'welt', art: 'ort', titel, text }) });
 }
 
 /* ------------------------------------------------------------

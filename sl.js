@@ -24,6 +24,7 @@ import { $, $$, sicher, status, sitzung, merkeAbo, zufall, nutzerTippt,
 import { SETS, setSchluessel, setsFuer, eintraegeVon, ebenenFuer } from './daten/sets.js';
 import { stadtplanHtml, reittiereHtml, ebenenVon, UEBERALL } from './stadtplan.js';
 import { beuteHtml, bindeBeute } from './beute.js';
+import { ortgenHtml, bindeOrtgen } from './ortgen.js';
 import { druckeCharaktere } from './druckbogen.js';
 import { ATTRIBUTE, FERTIGKEITEN, wertZeile, bindeHilfe } from './daten/werte.js';
 import { textMitVerweisen, verlinkbar, feldTextHtml } from './daten/verweise.js';
@@ -505,6 +506,7 @@ function zeichneFall(behaelter) {
         ${hatOffeneAenderungen('fall') ? 'Ungespeicherte Änderungen' : 'Alles gespeichert'}
       </span>
     </div>
+    ${fallVorlesenHtml(fall)}
     <div class="karte">
       <div class="karte-kopf">
         <h2>Fall</h2>
@@ -654,6 +656,7 @@ function zeichneFall(behaelter) {
   });
 
   fallPaketVerdrahten();
+  fallVorlesenVerdrahten(behaelter, fall);
   fallStraengeVerdrahten(behaelter, fall);
   autoHoch(behaelter);
 }
@@ -903,6 +906,68 @@ function fallPaketVerdrahten() {
   });
 }
 
+/* ------------------------------------------------------------
+   Zum Vorlesen: Einstiegstexte des Falls (Stadt, Fest …)
+   ------------------------------------------------------------
+   Steht ganz oben im Fall, weil die SL ihn zu Beginn des Abends
+   braucht. vorlesen: [{ titel, text }] im Falldokument (Sammlung
+   sl, also nur SL). Lange Texte bleiben vollständig sichtbar,
+   keine Kästen mit Scrollbalken. Bearbeiten wie bei den Strängen:
+   erst „Fertig“ schreibt. */
+let vorlesenBearbeiten = false;
+
+function fallVorlesenHtml(fall) {
+  const liste = Array.isArray(fall.vorlesen) ? fall.vorlesen : [];
+  if (!liste.length && !vorlesenBearbeiten) {
+    return `<div class="karte"><div class="karte-kopf"><h2>Zum Vorlesen</h2>
+      <button type="button" class="knopf-klein" id="btn-vorlesen-bearbeiten">Text anlegen</button></div>
+      <p class="leise">Noch kein Einstiegstext. Kommt auch über „Fall aus Datei einspielen“.</p></div>`;
+  }
+  if (vorlesenBearbeiten) {
+    const zeilen = liste.length ? liste : [{ titel: '', text: '' }];
+    return `<div class="karte"><div class="karte-kopf"><h2>Zum Vorlesen</h2>
+      <button type="button" class="knopf-klein" id="btn-vorlesen-fertig">Fertig</button></div>
+      <div class="fall-vorlesen">
+        ${zeilen.map((v, i) => `<div class="fall-vorlesen-block">
+          <label class="feld"><span>Überschrift</span><input type="text" data-vl-titel="${i}" value="${sicher(v.titel)}"></label>
+          <label class="feld"><span>Text</span><textarea data-vl-text="${i}" rows="4" class="auto-hoch">${sicher(v.text)}</textarea></label>
+          <button type="button" class="knopf-klein" data-vl-weg="${i}">Diesen Text löschen</button>
+        </div>`).join('')}
+        <button type="button" class="knopf-klein" id="btn-vorlesen-dazu">+ Weiterer Text</button>
+      </div></div>`;
+  }
+  return `<div class="karte"><div class="karte-kopf"><h2>Zum Vorlesen</h2>
+    <button type="button" class="knopf-klein" id="btn-vorlesen-bearbeiten">Bearbeiten</button></div>
+    <div class="fall-vorlesen">
+      ${liste.map(v => `<div class="fall-vorlesen-block">
+        ${v.titel ? `<h3>${sicher(v.titel)}</h3>` : ''}
+        <p class="fall-vorlesen-text">${sicher(v.text)}</p>
+      </div>`).join('')}
+    </div></div>`;
+}
+
+function fallVorlesenVerdrahten(behaelter, fall) {
+  // Achtung: data-vl-text landet als dataset.vlText
+  const lesen = () => [...behaelter.querySelectorAll('[data-vl-text]')].map(el => ({
+    titel: behaelter.querySelector(`[data-vl-titel="${el.dataset.vlText}"]`).value.trim(),
+    text: el.value.trim()
+  }));
+  behaelter.querySelector('#btn-vorlesen-bearbeiten')?.addEventListener('click', () => { vorlesenBearbeiten = true; zeichnen(); });
+  behaelter.querySelector('#btn-vorlesen-fertig')?.addEventListener('click', async () => {
+    vorlesenBearbeiten = false;
+    await SLNotizen.aendern(gid, fall.id, { vorlesen: lesen().filter(v => v.titel || v.text) });
+    zeichnen();
+  });
+  behaelter.querySelector('#btn-vorlesen-dazu')?.addEventListener('click', async () => {
+    await SLNotizen.aendern(gid, fall.id, { vorlesen: [...lesen(), { titel: '', text: '' }] });
+  });
+  behaelter.querySelectorAll('[data-vl-weg]').forEach(k => k.addEventListener('click', async () => {
+    if (!confirm('Diesen Vorlesetext löschen?')) return;
+    const liste = lesen(); liste.splice(+k.dataset.vlWeg, 1);
+    await SLNotizen.aendern(gid, fall.id, { vorlesen: liste });
+  }));
+}
+
 async function fallPaketEinspielen(f) {
   const text = (k) => String(f[k] || '');
   const neuAbschnitte = (Array.isArray(f.abschnitte) ? f.abschnitte : []).map(a => ({
@@ -915,7 +980,8 @@ async function fallPaketEinspielen(f) {
     titel: text('titel'), passiert: text('passiert'), wer: text('wer'), wollte: text('wollte'),
     schief: text('schief'), naechstes: text('naechstes'),
     erkenntnis1: text('erkenntnis1'), erkenntnis2: text('erkenntnis2'), erkenntnis3: text('erkenntnis3'),
-    uhrFelder: Array.isArray(f.uhrFelder) ? f.uhrFelder.map(String) : []
+    uhrFelder: Array.isArray(f.uhrFelder) ? f.uhrFelder.map(String) : [],
+    vorlesen: (Array.isArray(f.vorlesen) ? f.vorlesen : []).map(v => ({ titel: String(v.titel || ''), text: String(v.text || '') }))
   };
   const alt = notizen.find(n => n.typ === 'fall' && (n.titel || '').trim().toLowerCase() === daten.titel.trim().toLowerCase());
   if (!alt) {
@@ -1438,6 +1504,8 @@ function zeichneTabellen(behaelter) {
       <div id="erg-inhalt"></div>
     </div>
 
+    ${ortgenHtml()}
+
     ${beuteHtml()}
 
     <div class="karte">
@@ -1463,6 +1531,8 @@ function zeichneTabellen(behaelter) {
   }));
 
   bindeBeute(behaelter);
+  // Gewürfelte Orte landen als Ort in Welt (privat), mit Feldzeilen im Buchstil
+  bindeOrtgen(behaelter, { speichern: (titel, text) => SLNotizen.anlegen(gid, { typ: 'welt', art: 'ort', titel, text }) });
   einzelnZeichnen();
   $('tab-suche').addEventListener('input', e => einzelnZeichnen(e.target.value));
 

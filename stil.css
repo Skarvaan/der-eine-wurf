@@ -2475,3 +2475,47 @@ button.wert-kachel:active { background: rgba(201,143,42,0.18); border-top-color:
 /* Mitwachsende Textfelder (sl.js, autoHoch): nie Scrollbalken,
    nie abgeschnitten. Die Höhe setzt das Skript. */
 textarea.auto-hoch { overflow: hidden; resize: none; min-height: 44px; }
+
+/* ============================================================
+   ORT ERFINDEN (ortgen.js) — Raum, Haus, Firma, Lager, Dungeon
+   Vorlesetext kursiv im Pergamentton, Felder mit farbigem Rand
+   wie die Kästen in Welt (privat), damit Geheimes (rot) und
+   Kampf (Messing) beim Überfliegen sofort auffallen.
+   ============================================================ */
+.og-arten { margin-bottom: 10px; }
+/* „Dungeon“ soll nicht mitten im Wort umbrechen (html setzt overflow-wrap: anywhere) */
+.og-arten button { padding: 0 2px; overflow-wrap: normal; word-break: keep-all; }
+.og-stimmung { margin-bottom: 10px; }
+.og-ergebnis { margin-top: 16px; }
+.og-titel { margin: 0 0 8px; font-family: 'Cinzel', Georgia, serif; font-size: 20px; color: var(--messing-hell); }
+.og-feld { margin: 4px 0; padding: 4px 10px; border-left: 3px solid var(--linie); font-size: 15px; line-height: 1.45; }
+.og-feld b { color: var(--messing-hell); font-style: italic; }
+.og-geheim  { border-left-color: var(--feld-geheim); }
+.og-geheim b { color: var(--feld-geheim); }
+.og-kampf   { border-left-color: var(--feld-kampf); }
+.og-gut     { border-left-color: var(--feld-gut); }
+.og-tipp    { border-left-color: var(--text-leise); }
+.og-vorlesen-feld, .og-feld.og-vorlesen { font-style: italic; }
+.og-raeume { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 10px; }
+.og-raum { padding: 10px 12px; border: 1px solid var(--linie); border-radius: 10px; }
+.og-raum-kopf { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.og-raum-kopf h4 { margin: 0; min-width: 0; font-size: 16px; }
+.og-neu { flex: 0 0 auto; }
+p.og-vorlesen {
+  margin: 8px 0; padding: 8px 12px; border-radius: 8px;
+  font-style: italic; font-size: 16px; line-height: 1.5;
+  background: color-mix(in srgb, var(--buch-vorlesen) 11%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--buch-vorlesen) 30%, transparent);
+}
+
+/* Vorlesen im Fall (sl.js, fallVorlesenHtml): große Pergamentkästen
+   ganz oben, gut lesbar bei wenig Licht am Tisch. */
+.fall-vorlesen { display: grid; gap: 12px; }
+.fall-vorlesen-block h3 { margin: 0 0 6px; font-family: 'Cinzel', Georgia, serif; font-size: 17px; color: var(--messing-hell); }
+.fall-vorlesen-text {
+  margin: 0; padding: 12px 16px; border-radius: 10px;
+  font-style: italic; font-size: 17px; line-height: 1.6; white-space: pre-line;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--buch-vorlesen) 14%, transparent), color-mix(in srgb, var(--buch-vorlesen) 6%, transparent));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--buch-vorlesen) 35%, transparent);
+}
+.fall-vorlesen-block details { margin-top: 6px; }

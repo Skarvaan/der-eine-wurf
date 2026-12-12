@@ -53,6 +53,9 @@ daten/sets.js         Tabellen-Sets (Grundset, Cirrusheim …), aktives Set
 daten/tabellen-cirrusheim.js  Set „Cirrusheim“ (nur allgemein Bekanntes!)
 daten/beute-cirrusheim.js     Beute-Daten des Sets (Arten, Stufen, Funde)
 beute.js              Beute-Generator der SL (Spieltisch + Tabellen)
+ortgen.js             Ort-Generator der SL: Raum, Haus, Firma, Lager,
+                      Dungeon (Spieltisch + Tabellen)
+daten/orte-generator.js  Listen dazu (öffentlich, allgemein, keine Spoiler)
 stadtplan.js          Stadtplan (Ebenen) und Reittiere in Welt (privat)
 daten/werte.js        ATTRIBUTE, FERTIGKEITEN und die „?“-Schnellhilfe
                       (Texte aus regeln.js) — für charakter.js UND sl.js
@@ -334,6 +337,22 @@ füllt das Formular auf dem Spieltisch vor (Ereignis
 `beute-festhalten` wechselt die Zone). Beute-Dateien sind öffentlich:
 keine Spoiler.
 
+## Ort-Generator (nur SL)
+
+`ortgen.js` steht auf dem Spieltisch (Karte „Ort erfinden“, Sprung
+„Ort“) und unter Spielleitung → Tabellen. Arten Raum, Haus, Firma,
+Lager, Dungeon, dazu eine Stimmung (allgemein, reich, arm,
+unheimlich). Jeder Raum hat einen kursiven Vorlesetext (Sehen,
+Riechen, Hören) und Felder wie Benutzbar, Versteckt (mit Probe und
+SG), Wer ist da; beim Dungeon Falle, Rätsel mit Lösung, Gegner mit
+Stufe, Weg weiter, der letzte Raum ist „Innerstes“. Einzelne Räume
+lassen sich neu würfeln. Zustand nur im Modul wie bei der Beute.
+„In Welt (privat) speichern“ legt einen Ort mit Zeilen „Feld:
+Inhalt“ an; das Speichern reicht der Aufrufer als Funktion herein,
+ortgen.js selbst kennt kein speicher.js. Die Listen in
+`daten/orte-generator.js` sind öffentlich und allgemein gehalten.
+Proben nur mit echten Fertigkeiten aus `daten/werte.js`.
+
 ## Pakete: vorbereitete Welteinträge (Kampagnenfiguren)
 
 Spielleitung → Welt (privat) → „Vorbereitete Einträge einspielen“
@@ -368,6 +387,10 @@ Titel aktualisiert nach Rückfrage und behält Haken (über die Punkt-ID),
 selbst ergänzte Punkte, Festlegungen, Theorien und Uhr. Fall-Pakete
 gehören wie alle SL-Pakete NIE ins Repo (`cirrusheim-akt1-fall-SL.json`
 liegt bei der SL).
+**Zum Vorlesen im Fall:** `vorlesen: [{ titel, text }]` im
+Falldokument (und im Fall-Paket), ganz oben als große kursive
+Pergamentkästen, „Bearbeiten“ schreibt erst bei „Fertig“. Für
+Einstiegstexte wie Stadt und Fest.
 **Überarbeitete Pakete:** `ersetzen: true` überschreibt Text und
 Kurztext gleichnamiger Einträge (Art + Titel), `entfernen: [{ art,
 titel }]` löscht veraltete. Beides fragt vorher nach, weil eigene
