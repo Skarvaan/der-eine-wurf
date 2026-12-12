@@ -391,6 +391,16 @@ liegt bei der SL).
 Falldokument (und im Fall-Paket), ganz oben als große kursive
 Pergamentkästen, „Bearbeiten“ schreibt erst bei „Fertig“. Für
 Einstiegstexte wie Stadt und Fest.
+**Tags und Weitergeben in Welt (privat):** Welteinträge tragen
+optional `tags: [Text]` (Paket oder „Ändern“, Komma getrennt), z. B.
+„Session 1“ für die Lore eines Abends; eine Tag-Leiste filtert.
+„An einzelne geben“ legt Wissen nach Herkunft an (Sammlung `wissen`,
+Herkunft = erster Tag) und merkt `verteiltAn` am Eintrag. Weitergeben,
+Freigeben und Ins Weltbuch belegen den Text mit den Zeilen
+„Spielertext:“ vor, sonst mit dem ganzen Text. Feld „Geben an:“ ist
+ein eigener Kasten („Weitergeben an“), „Vorschlag:“ zählt als SL-Wissen.
+Fall-Pakete dürfen `alterTitel: [Text]` tragen: Dann wird ein
+umbenannter Fall wiedererkannt und behält Haken, Festlegungen und Uhr.
 **Überarbeitete Pakete:** `ersetzen: true` überschreibt Text und
 Kurztext gleichnamiger Einträge (Art + Titel), `entfernen: [{ art,
 titel }]` löscht veraltete. Beides fragt vorher nach, weil eigene

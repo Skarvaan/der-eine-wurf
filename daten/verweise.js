@@ -97,7 +97,9 @@ const KASTEN_TITEL = {
   gut:      'Ohne Töten',
   geheim:   'Nur für die Spielleitung',
   tipp:     'Am Tisch',
-  nutzen:   'Gut für'
+  nutzen:   'Gut für',
+  // Wer eine Information bekommen soll (Lore-Einträge nach einem Abend)
+  geben:    'Weitergeben an'
 };
 
 /**

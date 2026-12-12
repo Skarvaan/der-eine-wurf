@@ -18,7 +18,7 @@
    niemand sehen soll.
    ============================================================ */
 
-import { SLNotizen, Geteilt, Charaktere, Gruppen, Einladungen, Notizbuch } from './speicher.js';
+import { SLNotizen, Geteilt, Charaktere, Gruppen, Einladungen, Notizbuch, Wissen } from './speicher.js';
 import { $, $$, sicher, status, sitzung, merkeAbo, zufall, nutzerTippt,
          merkeAenderung, hatOffeneAenderungen, alleSpeichern } from './app.js';
 import { SETS, setSchluessel, setsFuer, eintraegeVon, ebenenFuer } from './daten/sets.js';
@@ -983,13 +983,19 @@ async function fallPaketEinspielen(f) {
     uhrFelder: Array.isArray(f.uhrFelder) ? f.uhrFelder.map(String) : [],
     vorlesen: (Array.isArray(f.vorlesen) ? f.vorlesen : []).map(v => ({ titel: String(v.titel || ''), text: String(v.text || '') }))
   };
-  const alt = notizen.find(n => n.typ === 'fall' && (n.titel || '').trim().toLowerCase() === daten.titel.trim().toLowerCase());
+  // Umbenannter Fall: alterTitel: [Text] findet die bisherige Fassung,
+  // damit Haken, Festlegungen und Uhr erhalten bleiben (z. B. nachdem
+  // eine Figur am Tisch einen neuen Namen bekommen hat).
+  const gleich = (n, titel) => (n.titel || '').trim().toLowerCase() === String(titel).trim().toLowerCase();
+  const alteTitel = Array.isArray(f.alterTitel) ? f.alterTitel : [];
+  const alt = notizen.find(n => n.typ === 'fall' && gleich(n, daten.titel))
+    || notizen.find(n => n.typ === 'fall' && alteTitel.some(at => gleich(n, at)));
   if (!alt) {
     aktiverFallId = await SLNotizen.anlegen(gid, { typ: 'fall', ...daten, abschnitte: neuAbschnitte, uhr: 0, festlegungen: [], theorien: [] });
     status(`Fall „${daten.titel}“ angelegt`);
     return;
   }
-  if (!confirm(`Den Fall „${daten.titel}“ gibt es schon. Mit der Datei aktualisieren? Haken, Festlegungen, Theorien und Uhr bleiben, selbst ergänzte Punkte auch. Die Texte oben werden überschrieben.`)) return;
+  if (!confirm(`Den Fall „${alt.titel}“ gibt es schon${alt.titel !== daten.titel ? ` (er heißt danach „${daten.titel}“)` : ''}. Mit der Datei aktualisieren? Haken, Festlegungen, Theorien und Uhr bleiben, selbst ergänzte Punkte auch. Die Texte oben werden überschrieben.`)) return;
   const altAb = Array.isArray(alt.abschnitte) ? alt.abschnitte : [];
   const zusammen = neuAbschnitte.map(a => {
     const altA = altAb.find(x => x.id === a.id);
@@ -1043,7 +1049,8 @@ const FELD_STIL = {
   'Verschweigt': 'geheim', 'Geheimnis': 'geheim', 'Geheim': 'geheim', 'Wahrheit': 'geheim',
   'SL': 'geheim', 'Im Fall Lenz': 'geheim', 'Später': 'geheim', 'Wenn niemand eingreift': 'geheim',
   'Spielertext': 'vorlesen', 'Am Tisch': 'tipp',
-  'Wo': '', 'Haken': 'kampf', 'Gefahr': 'kampf', 'Versteckt': 'geheim', 'Lösung': 'geheim', 'Hilfe': 'tipp'
+  'Wo': '', 'Haken': 'kampf', 'Gefahr': 'kampf', 'Versteckt': 'geheim', 'Lösung': 'geheim', 'Hilfe': 'tipp',
+  'Vorschlag': 'geheim', 'Geben an': 'geben'
 };
 
 /* Symbol je Art (Pfade aus daten/regeln-render.js), für den Kopf
@@ -1085,6 +1092,7 @@ function weltKarteHtml(e) {
         </div>
       </header>
       ${ebenenMarken(e)}
+      ${tagsVon(e).length ? `<p class="welt-tags-karte">${tagsVon(e).map(tg => `<span class="welt-tag-marke">${sicher(tg)}</span>`).join('')}</p>` : ''}
       ${e.kurz ? `<p class="blatt-kurz">${sicher(e.kurz)}</p>` : ''}
       <div class="buch-trenner" aria-hidden="true"></div>
       ${stufe ? `
@@ -1102,9 +1110,35 @@ function weltKarteHtml(e) {
         ${e.art === 'person' || e.art === 'kreatur' ? `<button type="button" class="knopf-klein knopf-szene" data-welt-szene="${e.id}">In die Szene</button>` : ''}
         <button type="button" class="knopf-klein" data-weltbuch="${e.id}">Ins Weltbuch</button>
         <button type="button" class="knopf-klein" data-freigeben="${e.id}">Freigeben</button>
+        <button type="button" class="knopf-klein" data-welt-verteilen="${e.id}">An einzelne geben</button>
         <button type="button" class="knopf-klein knopf-gefahr blatt-weg" data-welt-weg="${e.id}" aria-label="Löschen">Löschen</button>
       </div>
+      ${weltVerteilen === e.id ? verteilenHtml(e) : ''}
     </article>`;
+}
+
+/* „An einzelne geben“: legt Wissen nach Herkunft an (eigene Sammlung
+   wissen, lesen nur SL und die Empfänger). Für alles, was nur eine
+   oder zwei Figuren erlebt haben. Vorbelegt mit dem Spielertext. */
+function verteilenHtml(e) {
+  const leute = weltEmpfaenger();
+  const schon = Array.isArray(e.verteiltAn) ? e.verteiltAn : [];
+  return `
+    <div class="welt-verteilen">
+      <p class="leise">Nur die Angehakten sehen das, im Weltbuch unter „Nur für dich“.${schon.length ? ` Schon gegeben an: ${schon.map(u => sicher(leute.find(l => l.uid === u)?.figur || leute.find(l => l.uid === u)?.person || '?')).join(', ')}.` : ''}</p>
+      <div class="welt-verteilen-leute">
+        ${leute.map(l => `<label class="ebene-haken"><input type="checkbox" value="${l.uid}"> ${sicher(l.figur || l.person)}${l.figur ? ` <span class="leise">(${sicher(l.person)})</span>` : ''}</label>`).join('') || '<span class="leise">Noch niemand in der Runde.</span>'}
+      </div>
+      <label class="feld"><span>Herkunft (woher die Figur das weiß)</span>
+        <input type="text" class="v-herkunft" value="${sicher(tagsVon(e)[0] || 'Erlebt')}"></label>
+      <label class="feld"><span>Titel</span><input type="text" class="v-titel" value="${sicher(e.titel || '')}"></label>
+      <label class="feld"><span>Text (Geheimes vorher löschen)</span>
+        <textarea class="v-text auto-hoch" rows="4">${sicher(spielerText(e))}</textarea></label>
+      <div class="eintrag-fuss">
+        <button type="button" class="knopf knopf-haupt" data-v-geben="${e.id}">Geben</button>
+        <button type="button" class="knopf" data-v-ab>Abbrechen</button>
+      </div>
+    </div>`;
 }
 
 // Gegnerstufen, die „In die Szene“ an den Spieltisch weitergibt
@@ -1113,6 +1147,36 @@ const SZENE_STUFEN = ['schwach', 'normal', 'stark', 'monster'];
 
 // Filter „Welt (privat)“ nach Art (leer = alle). Lebt nur im Modul.
 let weltFilter = '';
+// Filter nach Tag (z. B. „Session 1“), leer = alle. Tags stehen als
+// tags: [Text] am Welteintrag, kommen aus Paketen oder „Ändern“.
+let weltTag = '';
+// Welcher Eintrag gerade sein Feld „An einzelne geben“ offen hat
+let weltVerteilen = null;
+
+/** Tags eines Eintrags, aufgeräumt */
+function tagsVon(e) {
+  return (Array.isArray(e.tags) ? e.tags : []).map(x => String(x).trim()).filter(Boolean);
+}
+
+/* Was die Spielenden bekommen sollen: Zeilen „Spielertext: …“, sonst
+   der ganze Text. So kommt beim Weitergeben nichts Geheimes mit, wenn
+   der Eintrag sauber zwischen Spielertext und SL-Feldern trennt. Die
+   SL kann vor dem Abschicken trotzdem noch kürzen. */
+function spielerText(e) {
+  const zeilen = String(e.text || '').split('\n').filter(z => /^Spielertext:/.test(z))
+    .map(z => z.replace(/^Spielertext:\s*/, ''));
+  return zeilen.length ? zeilen.join('\n\n') : String(e.text || '');
+}
+
+/* Wer Wissen bekommen kann: alle Spielenden der Runde, mit Figur und
+   Person beschriftet (wie in geteilt.js). */
+function weltEmpfaenger() {
+  const mitglieder = sitzung.gruppe?.mitglieder || {};
+  return Object.entries(mitglieder)
+    .filter(([uid, m]) => m.rolle !== 'sl' && uid !== sitzung.gruppe?.slUid)
+    .map(([uid, m]) => ({ uid, figur: charaktere.find(c => c.besitzer === uid)?.name || '', person: m.name || 'Unbekannt' }))
+    .sort((a, b) => (a.figur || a.person).localeCompare(b.figur || b.person, 'de'));
+}
 // Ansicht in Welt (privat): 'eintraege' | 'plan' | 'reittiere'
 let weltAnsicht = 'eintraege';
 // Nach einem Sprung aus dem Plan: diesen Eintrag ansteuern
@@ -1124,10 +1188,13 @@ function zeichneWelt(behaelter) {
   // (reihe), sonst nach Titel
   const eintraege = alleWelt
     .filter(n => !weltFilter || n.art === weltFilter)
+    .filter(n => !weltTag || tagsVon(n).includes(weltTag))
     .sort((a, b) => (a.art || '').localeCompare(b.art || '')
       || (a.reihe ?? 999) - (b.reihe ?? 999)
       || (a.titel || '').localeCompare(b.titel || ''));
   const anzahl = (art) => alleWelt.filter(n => n.art === art).length;
+  const alleTags = [...new Set(alleWelt.flatMap(tagsVon))].sort((a, b) => a.localeCompare(b, 'de', { numeric: true }));
+  if (weltTag && !alleTags.includes(weltTag)) weltTag = '';
   // Stadtplan gibt es nur, wenn das Set Ebenen kennt (Cirrusheim)
   const ebenen = ebenenFuer(sitzung.gruppe);
   const ansicht = ebenen ? weltAnsicht : 'eintraege';
@@ -1172,6 +1239,12 @@ function zeichneWelt(behaelter) {
       ${Object.entries(WELT_ARTEN).filter(([k]) => anzahl(k)).map(([k, b]) =>
         `<button type="button" class="untertab ${weltFilter === k ? 'aktiv' : ''}" data-welt-filter="${k}">${b} (${anzahl(k)})</button>`).join('')}
     </div>` : ''}
+    ${alleTags.length ? `
+    <div class="welt-tags" role="tablist" aria-label="Nach Tag filtern">
+      <span class="leise">Tags:</span>
+      <button type="button" class="welt-tag ${weltTag ? '' : 'aktiv'}" data-welt-tag="">alle</button>
+      ${alleTags.map(tg => `<button type="button" class="welt-tag ${weltTag === tg ? 'aktiv' : ''}" data-welt-tag="${sicher(tg)}">${sicher(tg)} (${alleWelt.filter(n => tagsVon(n).includes(tg)).length})</button>`).join('')}
+    </div>` : ''}
 
     ${eintraege.length ? `<div class="bogen-gitter welt-gitter">${eintraege.map(weltKarteHtml).join('')}</div>`
     : '<div class="karte"><p class="hinweis-schild">Noch nichts notiert. Drei Orte, drei Personen mit je einem Wunsch und einem Geheimnis — das trägt einen ganzen Abend.</p></div>'}`}
@@ -1215,6 +1288,39 @@ function zeichneWelt(behaelter) {
     await SLNotizen.anlegen(gid, { typ: 'welt', art: $('welt-art').value, titel, text });
     $('welt-titel').value = ''; $('welt-text').value = '';
     status('angelegt');
+  });
+
+  // Achtung: data-welt-tag landet als dataset.weltTag
+  behaelter.querySelectorAll('[data-welt-tag]').forEach(k => k.addEventListener('click', () => {
+    weltTag = k.dataset.weltTag;
+    zeichnen();
+  }));
+  behaelter.querySelectorAll('[data-welt-verteilen]').forEach(k => k.addEventListener('click', () => {
+    weltVerteilen = weltVerteilen === k.dataset.weltVerteilen ? null : k.dataset.weltVerteilen;
+    zeichnen();
+  }));
+  // Textfeld im offenen „An einzelne geben“ wächst mit, keine Scrollbalken
+  autoHoch(behaelter);
+  behaelter.querySelector('[data-v-ab]')?.addEventListener('click', () => { weltVerteilen = null; zeichnen(); });
+  behaelter.querySelector('[data-v-geben]')?.addEventListener('click', async (ev) => {
+    const e = notizen.find(x => x.id === ev.currentTarget.dataset.vGeben);
+    const feld = ev.currentTarget.closest('.welt-verteilen');
+    const empfaenger = [...feld.querySelectorAll('input[type=checkbox]:checked')].map(c => c.value);
+    if (!e || !empfaenger.length) { status('erst jemanden anhaken'); return; }
+    try {
+      await Wissen.anlegen(gid, {
+        herkunft: feld.querySelector('.v-herkunft').value.trim() || 'Erlebt',
+        titel: feld.querySelector('.v-titel').value.trim() || e.titel || '',
+        text: feld.querySelector('.v-text').value.trim(),
+        empfaenger
+      });
+      await SLNotizen.aendern(gid, e.id, { verteiltAn: [...new Set([...(e.verteiltAn || []), ...empfaenger])] });
+      weltVerteilen = null;
+      status(`gegeben an ${empfaenger.length === 1 ? '1 Figur' : empfaenger.length + ' Figuren'}`);
+    } catch (fehler) {
+      console.error(fehler);
+      alert('Das Wissen konnte nicht gespeichert werden.');
+    }
   });
 
   // Achtung: data-welt-filter landet als dataset.weltFilter
@@ -1263,7 +1369,7 @@ function zeichneWelt(behaelter) {
 
     // Der Spielleiter darf den Text vor der Freigabe kürzen —
     // meistens soll nicht alles nach außen.
-    const text = prompt('Was sollen die Spieler sehen? (Text bearbeiten)', e.text || '');
+    const text = prompt('Was sollen die Spieler sehen? (Text bearbeiten)', spielerText(e));
     if (text === null) return;
 
     await Geteilt.anlegen(gid, {
@@ -1285,7 +1391,7 @@ function zeichneWelt(behaelter) {
   behaelter.querySelectorAll('[data-weltbuch]').forEach(k => k.addEventListener('click', async () => {
     const e = notizen.find(x => x.id === k.dataset.weltbuch);
     if (!e) return;
-    const text = prompt('Was soll im Weltbuch stehen? (Text bearbeiten, Geheimes vorher löschen)', e.text || '');
+    const text = prompt('Was soll im Weltbuch stehen? (Text bearbeiten, Geheimes vorher löschen)', spielerText(e));
     if (text === null) return;
     await Geteilt.anlegen(gid, {
       typ: 'welt', bereich: BEREICH_ZU_ART[e.art] || 'Sonstiges',
@@ -1313,6 +1419,8 @@ function zeichneWelt(behaelter) {
       ${ebenenFuer(sitzung.gruppe) ? `<fieldset class="feld b-ebenen"><legend>Ebenen (für den Stadtplan)</legend>
         ${[...ebenenFuer(sitzung.gruppe), UEBERALL].map(b => `<label class="ebene-haken"><input type="checkbox" value="${b.schluessel}"${ebenenVon(e, ebenenFuer(sitzung.gruppe)).includes(b.schluessel) ? ' checked' : ''}> ${sicher(b.name)}</label>`).join('')}
       </fieldset>` : ''}
+      <label class="feld"><span>Tags (mit Komma getrennt, z. B. Session 1)</span>
+        <input type="text" class="b-tags" value="${sicher(tagsVon(e).join(', '))}"></label>
       <label class="feld"><span>Kurz (ein Satz oben auf der Karte und auf dem Spieltisch)</span>
         <input type="text" class="b-kurz" value="${sicher(e.kurz || '')}"></label>
       <div class="feld"><span>Text (Zeilen wie „Besonderheit: …“ werden auf der Karte zu einer Tabelle)</span>${verlinkbar(`<textarea class="b-text" rows="10" aria-label="Text">${sicher(e.text || '')}</textarea>`)}</div>
@@ -1327,6 +1435,7 @@ function zeichneWelt(behaelter) {
         kurz:  kasten.querySelector('.b-kurz').value.trim(),
         art:   kasten.querySelector('.b-art').value,
         stufe: kasten.querySelector('.b-stufe').value || null,
+        tags:  kasten.querySelector('.b-tags').value.split(',').map(x => x.trim()).filter(Boolean),
         ...(kasten.querySelector('.b-ebenen') ? { ebenen: [...kasten.querySelectorAll('.b-ebenen input:checked')].map(c => c.value) } : {})
       });
     });
@@ -1428,7 +1537,8 @@ async function paketEinspielen(roh) {
         art, text: String(e.text || ''), kurz: String(e.kurz || ''), reihe: i,
         stufe: SZENE_STUFEN.includes(e.stufe) ? e.stufe : null,
         ...(Array.isArray(e.ebenen) ? { ebenen: e.ebenen.map(String) } : {}),
-        ...(e.steckbrief ? { steckbrief: true } : {})
+        ...(e.steckbrief ? { steckbrief: true } : {}),
+        ...(Array.isArray(e.tags) ? { tags: e.tags.map(String) } : {})
       });
       ersetzt++;
       continue;
@@ -1442,6 +1552,7 @@ async function paketEinspielen(roh) {
       if (alt.reihe == null) aenderung.reihe = i;
       if (Array.isArray(e.ebenen) && !alt.ebenen) aenderung.ebenen = e.ebenen.map(String);
       if (e.steckbrief && !alt.steckbrief) aenderung.steckbrief = true;
+      if (Array.isArray(e.tags) && e.tags.some(x => !tagsVon(alt).includes(String(x)))) aenderung.tags = [...new Set([...tagsVon(alt), ...e.tags.map(String)])];
       if (Object.keys(aenderung).length) { await SLNotizen.aendern(gid, alt.id, aenderung); repariert++; }
       else doppelt++;
       continue;
@@ -1454,6 +1565,7 @@ async function paketEinspielen(roh) {
       ...(SZENE_STUFEN.includes(e.stufe) ? { stufe: e.stufe } : {}),
       ...(Array.isArray(e.ebenen) ? { ebenen: e.ebenen.map(String) } : {}),
       ...(e.steckbrief ? { steckbrief: true } : {}),
+      ...(Array.isArray(e.tags) ? { tags: e.tags.map(String) } : {}),
       reihe: i,
       paket: String(paket?.paket || '')
     });
