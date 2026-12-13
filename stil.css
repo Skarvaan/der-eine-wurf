@@ -2609,3 +2609,111 @@ p.og-vorlesen {
 .log-unten { margin-top: 12px; display: grid; gap: 8px; }
 .log-alt pre { white-space: pre-wrap; font-family: var(--schrift-notiz); font-size: 13px; color: var(--text-leise); }
 .log-alt-buch { margin-top: 8px; }
+
+/* ============================================================
+   NACHSCHLAGEN (nachschlagen.js) — Kacheln, Liste, Steckbrief
+   Bewusst ruhiger als die Messingkarten: wenig Rahmen, viel Luft,
+   große Tippflächen. Am Tisch zählt Finden, nicht Schmuck.
+   ============================================================ */
+#buch-bereich { max-width: 760px; margin: 0 auto; }
+.ns-symbol { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; flex: 0 0 auto; }
+.ns-suchfeld {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; margin: 4px 0 16px; padding: 0 16px;
+  background: var(--flaeche); border: 1px solid var(--linie); border-radius: var(--radius-gross);
+  color: var(--text-leise); font: inherit; font-size: 17px; text-align: left; cursor: pointer;
+}
+.ns-suchfeld svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.ns-kacheln { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.ns-kachel {
+  --kat: var(--messing-hell);
+  display: grid; align-content: start; gap: 6px; min-height: 112px; padding: 16px;
+  background: var(--flaeche); border: 1px solid var(--linie); border-top: 3px solid var(--kat);
+  border-radius: var(--radius); color: var(--text); font: inherit; text-align: left; cursor: pointer;
+}
+.ns-kachel .ns-symbol { color: var(--kat); }
+.ns-kachel b { font-family: var(--schrift-kopf); font-size: 17px; line-height: 1.2; }
+.ns-kachel small { color: var(--text-leise); font-size: 13px; }
+.ns-kachel:active { transform: scale(0.98); }
+.kat-person   { --kat: var(--genre-mystery); }
+.kat-ort      { --kat: var(--genre-fantasy); }
+.kat-fraktion { --kat: var(--genre-horror); }
+.kat-kreatur  { --kat: var(--genre-wesen); }
+.kat-geheimnis{ --kat: var(--feld-geheim); }
+.kat-fall     { --kat: var(--kupfer-hell); }
+.kat-tisch    { --kat: var(--messing-hell); }
+
+.ns-pfad {
+  position: sticky; top: calc(118px + env(safe-area-inset-top)); z-index: 5;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0 0 12px; padding: 6px 0;
+  background: var(--bg); font-size: 15px; color: var(--text-leise);
+}
+.ns-pfad button {
+  min-height: var(--tipp); padding: 0 10px; border: 1px solid var(--linie); border-radius: var(--radius);
+  background: var(--flaeche); color: var(--messing-hell); font: inherit; cursor: pointer;
+}
+.ns-pfad-hier { color: var(--text); font-weight: 600; min-width: 0; }
+.ns-listenkopf { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin-bottom: 8px; }
+.ns-filter {
+  flex: 1 1 220px; min-height: var(--tipp); padding: 0 12px; font: inherit; font-size: 17px; color: var(--text);
+  background: var(--flaeche); border: 1px solid var(--linie); border-radius: var(--radius);
+}
+.ns-schalter { display: flex; align-items: center; gap: 8px; min-height: var(--tipp); color: var(--text-leise); font-size: 15px; }
+.ns-schalter input { width: 22px; height: 22px; }
+.ns-gruppe-titel {
+  margin: 18px 0 6px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-leise); font-weight: 600;
+}
+.ns-gruppe-titel span { color: var(--messing); margin-left: 4px; }
+.ns-zeilen { list-style: none; margin: 0; padding: 0; border: 1px solid var(--linie); border-radius: var(--radius); overflow: hidden; background: var(--flaeche); }
+.ns-zeilen li + li { border-top: 1px solid var(--linie); }
+.ns-zeile {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 56px; padding: 8px 14px;
+  background: none; border: none; color: var(--text); font: inherit; text-align: left; cursor: pointer;
+}
+.ns-zeile:active { background: var(--flaeche-hoch); }
+.ns-zeile-text { flex: 1 1 auto; min-width: 0; display: grid; gap: 2px; }
+.ns-zeile-text b { font-size: 17px; font-weight: 600; line-height: 1.3; }
+.ns-zeile-text small { font-size: 14px; color: var(--text-leise); line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ns-zeile.erledigt b { text-decoration: line-through; opacity: 0.6; }
+.ns-pfeil { color: var(--text-leise); font-size: 22px; flex: 0 0 auto; }
+.ns-leer { margin: 20px 4px; }
+
+.ns-steckbrief { display: grid; gap: 10px; }
+.ns-kopf { display: flex; gap: 12px; align-items: flex-start; }
+.ns-kopf .ns-symbol { width: 34px; height: 34px; margin-top: 4px; color: var(--messing-hell); }
+.ns-steckbrief.art-person .ns-kopf .ns-symbol { color: var(--genre-mystery); }
+.ns-steckbrief.art-ort .ns-kopf .ns-symbol { color: var(--genre-fantasy); }
+.ns-steckbrief.art-kreatur .ns-kopf .ns-symbol { color: var(--genre-wesen); }
+.ns-steckbrief.art-fraktion .ns-kopf .ns-symbol { color: var(--genre-horror); }
+.ns-kopf > div { min-width: 0; }
+.ns-kopf h2 { margin: 0; font-family: var(--schrift-kopf); font-size: 26px; line-height: 1.15; }
+.ns-unterzeile { margin: 2px 0 0; color: var(--text-leise); font-size: 14px; }
+.ns-marken { display: flex; flex-wrap: wrap; gap: 6px; }
+.ns-marke { font-size: 13px; padding: 3px 10px; border-radius: 999px; background: var(--flaeche-hoch); color: var(--text-leise); border: 1px solid var(--linie); }
+.ns-marke.geheim { color: var(--feld-geheim); border-color: var(--feld-geheim); }
+.ns-marke.gegeben { color: var(--feld-gut); border-color: var(--feld-gut); }
+.ns-blick { padding: 12px 14px; background: var(--flaeche); border-radius: var(--radius); border-left: 3px solid var(--messing); }
+.ns-blick h3, .ns-siehe h3 { margin: 0 0 6px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-leise); }
+.ns-blick p { margin: 0 0 6px; font-size: 17px; line-height: 1.5; }
+.ns-blick p:last-child { margin-bottom: 0; }
+.ns-teil { --teil: var(--text-leise); background: var(--flaeche); border: 1px solid var(--linie); border-radius: var(--radius); }
+.ns-teil.feld-geheim   { --teil: var(--feld-geheim); }
+.ns-teil.feld-kampf    { --teil: var(--feld-kampf); }
+.ns-teil.feld-gut      { --teil: var(--feld-gut); }
+.ns-teil.feld-vorlesen { --teil: var(--feld-vorlesen); }
+.ns-teil summary {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  min-height: 50px; padding: 0 14px; cursor: pointer; list-style: none;
+  font-weight: 600; font-size: 16px; color: var(--teil);
+}
+.ns-teil summary::-webkit-details-marker { display: none; }
+.ns-teil summary::after { content: '›'; font-size: 22px; transition: transform 0.15s; color: var(--text-leise); }
+.ns-teil[open] summary::after { transform: rotate(90deg); }
+.ns-teil summary small { margin-left: auto; font-weight: 400; font-size: 12px; }
+.ns-teil-text { padding: 0 14px 12px; }
+.ns-teil-text p { margin: 0 0 6px; font-size: 16px; line-height: 1.55; }
+.ns-teil.feld-vorlesen .ns-teil-text p { font-style: italic; }
+.ns-knoepfe { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.ns-haken { display: flex; gap: 12px; align-items: flex-start; font-size: 19px; line-height: 1.4; font-weight: 600; }
+.ns-haken input { width: 28px; height: 28px; flex: 0 0 auto; margin-top: 2px; }
+.ns-siehe { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.ns-siehe h3 { width: 100%; }

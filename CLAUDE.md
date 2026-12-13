@@ -321,6 +321,22 @@ Wahrheiten über Fälle, keine Geheimnisse von Fraktionen, nichts über
 den Kampagnenbogen. Das Kontextdokument der SL zu Cirrusheim gehört
 NICHT ins Repo.
 
+## Nachschlagen (nur SL, `nachschlagen.js`)
+
+Startzone der SL („Nachschlagen“, `#zone-buch`), vor dem Spieltisch.
+Drei Stufen wie eine Kontakte-App: **Kacheln** (Personen, Orte,
+Gruppen, Kreaturen, Geheimnisse und Notizen, Fall, Am Tisch) →
+**Liste** (eine Zeile pro Eintrag, gruppiert nach Ebene über
+`ebenenVon()` aus stadtplan.js, sonst A bis Z; Filterfeld, beim
+Filtern erst Treffer im Namen) → **Steckbrief** (Kurztext und
+Wirkt/Spielertext als „Auf einen Blick“, jede Zeile „Feld: Inhalt“
+ein eigener Teil zum Aufklappen, Farben nach `FELD_STIL`). Oben ein
+Pfad zurück. Fall-Punkte lassen sich dort abhaken, `siehe` springt
+zum Steckbrief. Bearbeiten bleibt in Welt (privat):
+`weltEintragOeffnen()` und `inDieSzene()` exportiert sl.js dafür.
+Zonenwechsel aus Modulen über das Ereignis `zone-zeigen`, „+ Log“
+über `log-vormerken` (suche.js hört darauf).
+
 ## Suche und Logbuch (nur SL, `suche.js`)
 
 Knopf „Suche · Log“ in der Kopfleiste (nur echte SL, nicht in der

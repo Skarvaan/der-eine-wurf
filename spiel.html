@@ -195,6 +195,7 @@
   <nav class="zonen">
     <!-- Die SL sieht statt „Mein Charakter“ den Spieltisch
          (spieltisch.js). Umgeschaltet wird in app.js, gruppeOeffnen. -->
+    <button type="button" class="zone-knopf" data-zone="zone-buch" id="zone-knopf-buch" hidden>Nachschlagen</button>
     <button type="button" class="zone-knopf" data-zone="zone-tisch" id="zone-knopf-tisch" hidden>Spieltisch</button>
     <button type="button" class="zone-knopf aktiv" data-zone="zone-spieler" id="zone-knopf-spieler">Mein Charakter</button>
     <button type="button" class="zone-knopf geteilt" data-zone="zone-geteilt" id="zone-knopf-geteilt">Gemeinsam</button>
@@ -216,6 +217,11 @@
     <!-- ====================================================
          ZONE T — SPIELTISCH (nur Spielleitung)
          ==================================================== -->
+    <!-- NACHSCHLAGEN — nur SL: Kacheln, Liste, Steckbrief (nachschlagen.js) -->
+    <section id="zone-buch" class="ansicht">
+      <div id="buch-bereich"></div>
+    </section>
+
     <section id="zone-tisch" class="ansicht">
       <div id="tisch-bereich"></div>
     </section>

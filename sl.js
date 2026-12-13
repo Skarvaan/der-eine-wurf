@@ -865,6 +865,36 @@ function fallStraengeVerdrahten(behaelter, fall) {
   });
 }
 
+/** Person oder Kreatur aus Welt (privat) als NSC auf den Spieltisch.
+    Exportiert, weil auch „Nachschlagen“ (nachschlagen.js) den Knopf hat. */
+export async function inDieSzene(id) {
+  const e = notizen.find(x => x.id === id);
+  if (!e) return;
+  const nr = notizen.filter(n => n.typ === 'nsc').reduce((m, n) => Math.max(m, n.nr || 0), 0) + 1;
+  const zeilenText = (e.text || '').split('\n');
+  // Bei Kreaturen gehört die Besonderheit mit auf den Spieltisch,
+  // die braucht man mitten im Kampf
+  const besonderheit = e.art === 'kreatur' ? zeilenText.find(z => z.startsWith('Besonderheit:')) : '';
+  const notiz = [e.kurz || zeilenText[0].slice(0, 160), besonderheit].filter(Boolean).join(' ');
+  // Kreaturen mit Gegnerstufe kommen mit Werten; lp/lpMax null heißt
+  // für den Spieltisch: LP aus der Gegnertabelle nehmen.
+  const stufe = SZENE_STUFEN.includes(e.stufe) ? e.stufe : 'person';
+  await SLNotizen.anlegen(gid, { typ: 'nsc', stufe, name: e.titel || 'Unbekannt', notiz, lp: null, lpMax: null, aus: false, nr });
+  status(`${e.titel} steht jetzt auf dem Spieltisch bei NSC und Gegner`);
+}
+
+/** Öffnet einen Eintrag in Welt (privat) zum Bearbeiten. Von
+    „Nachschlagen“ benutzt; die Zone wechselt app.js (Ereignis). */
+export function weltEintragOeffnen(id) {
+  const e = notizen.find(n => n.id === id);
+  if (!e) return;
+  aktiverTab = 'welt';
+  $$('#sl-tabs .untertab').forEach(k => k.classList.toggle('aktiv', k.dataset.sl === 'welt'));
+  weltAnsicht = 'eintraege'; weltFilter = ''; weltTag = ''; weltZiel = e.id; weltVomFall = false;
+  document.dispatchEvent(new CustomEvent('zone-zeigen', { detail: 'zone-sl' }));
+  zeichnen();
+}
+
 /* Sprung vom Fall zu einem Eintrag in Welt (privat), über den Titel */
 function weltEintragZeigen(titel) {
   const t = String(titel || '').trim().toLowerCase();
@@ -1334,21 +1364,7 @@ function zeichneWelt(behaelter) {
   // NSC (Person ohne Kampfwerte) mit der Kurzbeschreibung als Notiz;
   // der Welteintrag mit allen Geheimnissen bleibt, wie er ist.
   // Achtung: data-welt-szene landet als dataset.weltSzene
-  behaelter.querySelectorAll('[data-welt-szene]').forEach(k => k.addEventListener('click', async () => {
-    const e = notizen.find(x => x.id === k.dataset.weltSzene);
-    if (!e) return;
-    const nr = notizen.filter(n => n.typ === 'nsc').reduce((m, n) => Math.max(m, n.nr || 0), 0) + 1;
-    const zeilenText = (e.text || '').split('\n');
-    // Bei Kreaturen gehört die Besonderheit mit auf den Spieltisch,
-    // die braucht man mitten im Kampf
-    const besonderheit = e.art === 'kreatur' ? zeilenText.find(z => z.startsWith('Besonderheit:')) : '';
-    const notiz = [e.kurz || zeilenText[0].slice(0, 160), besonderheit].filter(Boolean).join(' ');
-    // Kreaturen mit Gegnerstufe kommen mit Werten; lp/lpMax null heißt
-    // für den Spieltisch: LP aus der Gegnertabelle nehmen.
-    const stufe = SZENE_STUFEN.includes(e.stufe) ? e.stufe : 'person';
-    await SLNotizen.anlegen(gid, { typ: 'nsc', stufe, name: e.titel || 'Unbekannt', notiz, lp: null, lpMax: null, aus: false, nr });
-    status(`${e.titel} steht jetzt auf dem Spieltisch bei NSC und Gegner`);
-  }));
+  behaelter.querySelectorAll('[data-welt-szene]').forEach(k => k.addEventListener('click', () => inDieSzene(k.dataset.weltSzene)));
 
   // Achtung: data-welt-weg landet in JavaScript als dataset.weltWeg
   behaelter.querySelectorAll('[data-welt-weg]').forEach(k => k.addEventListener('click', async () => {

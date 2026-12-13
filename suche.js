@@ -59,6 +59,7 @@ const KURZ_FELDER = ['Wirkt', 'Will', 'Verschweigt', 'Spielertext', 'Wer ist da'
 export function starteSuche(gruppenId) {
   beendeSuche();
   gid = gruppenId;
+  document.addEventListener('log-vormerken', logVormerken);
   const knopf = $('btn-suche');
   if (knopf) { knopf.hidden = false; knopf.onclick = umschalten; }
   abos.push(SLNotizen.abonnieren(gid, liste => { notizen = liste; zeichnenSicher(); }));
@@ -67,6 +68,7 @@ export function starteSuche(gruppenId) {
 }
 
 export function beendeSuche() {
+  document.removeEventListener('log-vormerken', logVormerken);
   abos.forEach(a => { try { a(); } catch { /* schon beendet */ } });
   abos = [];
   gid = null; notizen = []; geteilt = [];
@@ -74,6 +76,17 @@ export function beendeSuche() {
   const knopf = $('btn-suche');
   if (knopf) { knopf.hidden = true; knopf.onclick = null; }
   $('suche-leiste')?.remove();
+}
+
+/* Andere Module (nachschlagen.js) schicken einen Namen fürs Logbuch:
+   Leiste öffnen, Logbuch-Reiter, Name vorne ins Feld. */
+function logVormerken(ev) {
+  const name = String(ev.detail || '').trim();
+  if (!name) return;
+  logEntwurf = `${logEntwurf.trim() ? logEntwurf.trim() + ' ' : ''}${name}: `;
+  reiter = 'log'; offen = true; zeichnen();
+  const feld = $('log-feld');
+  if (feld) { feld.focus(); feld.setSelectionRange(feld.value.length, feld.value.length); }
 }
 
 function umschalten() {

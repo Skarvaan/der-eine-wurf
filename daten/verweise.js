@@ -106,7 +106,7 @@ export const FELD_STIL = {
   'Vorschlag': 'geheim', 'Geben an': 'geben'
 };
 
-const KASTEN_TITEL = {
+export const KASTEN_TITEL = {
   vorlesen: 'Zum Vorlesen',
   kampf:    'Im Kampf',
   gut:      'Ohne Töten',

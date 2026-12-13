@@ -26,6 +26,7 @@ import { verweisQuelleSetzen, rueckverweiseHtml } from './daten/verweise.js';
 import { starteSL, beendeSL } from './sl.js';
 import { starteSpieltisch, beendeSpieltisch } from './spieltisch.js';
 import { starteSuche, beendeSuche } from './suche.js';
+import { starteNachschlagen, beendeNachschlagen } from './nachschlagen.js';
 
 /* ============================================================
    HILFSFUNKTIONEN — werden auch von den anderen Modulen benutzt
@@ -553,7 +554,7 @@ async function werkstattListeZeichnen() {
  */
 function werkstattOeffnen(charakterId) {
   alleAbosBeenden();
-  beendeCharakter(); beendeGeteilt(); beendeSL(); beendeSpieltisch(); beendeSuche();
+  beendeCharakter(); beendeGeteilt(); beendeSL(); beendeSpieltisch(); beendeSuche(); beendeNachschlagen();
 
   sitzung.gruppe = null;
   sitzung.istSL = false;
@@ -650,12 +651,12 @@ function gruppeOeffnen(gid) {
     hausregelBereichZeichnen();
 
     if (ersterAufruf) {
-      zoneWaehlen(sitzung.istSL ? 'zone-tisch' : 'zone-spieler');
+      zoneWaehlen(sitzung.istSL ? 'zone-buch' : 'zone-spieler');
       zeigeSchirm('schirm-app');
       if (sitzung.istSL) {
         starteSpieltisch(gid);
         starteSL(gid);
-        starteSuche(gid);
+        starteSuche(gid); starteNachschlagen(gid);
       } else {
         starteCharakter(gid);
       }
@@ -681,6 +682,8 @@ function rolleAnzeigen() {
      „Mein Charakter“ bekommt sie den Spieltisch mit NSC, Gruppe
      und Spickzettel (spieltisch.js). */
   $('zone-knopf-tisch').hidden = !sitzung.istSL;
+  // „Nachschlagen“ (nachschlagen.js): Startansicht der SL am Tisch
+  $('zone-knopf-buch').hidden = !sitzung.istSL;
   $('zone-knopf-spieler').hidden = sitzung.istSL;
   $('btn-spielersicht').hidden = !sitzung.echteSL || !!sitzung.vorschau;
   $('vorschau-leiste').hidden = !sitzung.vorschau;
@@ -724,7 +727,7 @@ async function vorschauStarten(uid, name) {
   if (!sitzung.echteSL || !sitzung.gruppe) return;
   await offenesKlaeren();
   const gid = sitzung.gruppe.id;
-  beendeCharakter(); beendeGeteilt(); beendeSL(); beendeSpieltisch(); beendeSuche();
+  beendeCharakter(); beendeGeteilt(); beendeSL(); beendeSpieltisch(); beendeSuche(); beendeNachschlagen();
   sitzung.vorschau = { uid, name };
   sitzung.istSL = false;
   rolleAnzeigen();
@@ -748,9 +751,9 @@ async function vorschauBeenden() {
   hausregelBereichZeichnen();
   starteSpieltisch(gid);
   starteSL(gid);
-  starteSuche(gid);
+  starteSuche(gid); starteNachschlagen(gid);
   starteGeteilt(gid);
-  zoneWaehlen('zone-tisch');
+  zoneWaehlen('zone-buch');
   status('Zurück in der Spielleitung');
 }
 
@@ -806,7 +809,7 @@ async function zurZurGruppenwahl() {
   }
 
   alleAbosBeenden();
-  beendeCharakter(); beendeGeteilt(); beendeSL(); beendeSpieltisch(); beendeSuche();
+  beendeCharakter(); beendeGeteilt(); beendeSL(); beendeSpieltisch(); beendeSuche(); beendeNachschlagen();
   sitzung.gruppe = null;
   sitzung.istSL = false;
   sitzung.echteSL = false;
@@ -1041,6 +1044,8 @@ function regelnAufbauen() {
   // Tabellen. „Für alle festhalten“ füllt das Formular auf dem
   // Spieltisch vor, also dorthin wechseln.
   document.addEventListener('beute-festhalten', () => zoneWaehlen('zone-tisch'));
+  // Module wechseln die Zone über dieses Ereignis (nachschlagen.js, sl.js)
+  document.addEventListener('zone-zeigen', e => zoneWaehlen(e.detail));
   $('regel-suche').addEventListener('input', e => regelnZeichnen(e.target.value));
 
   const leiste = $('regel-schnell');
@@ -1179,7 +1184,7 @@ Auth.beobachten(async (nutzer) => {
 
   if (!nutzer) {
     alleAbosBeenden();
-    beendeCharakter(); beendeGeteilt(); beendeSL(); beendeSpieltisch(); beendeSuche();
+    beendeCharakter(); beendeGeteilt(); beendeSL(); beendeSpieltisch(); beendeSuche(); beendeNachschlagen();
     sitzung.gruppe = null;
     zeigeSchirm('schirm-anmelden');
     return;
