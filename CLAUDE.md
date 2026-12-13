@@ -334,6 +334,12 @@ ein eigener Teil zum Aufklappen, Farben nach `FELD_STIL`). Oben ein
 Pfad zurück. Fall-Punkte lassen sich dort abhaken, `siehe` springt
 zum Steckbrief. Bearbeiten bleibt in Welt (privat):
 `weltEintragOeffnen()` und `inDieSzene()` exportiert sl.js dafür.
+**Erschaffen** (Kachel und „+ Neu“ in jeder Liste): Eintrag von
+Hand, Würfeln aus den Kombis des Sets (füllt dasselbe Formular, Labels
+wie beim Spieltisch: Vorname/Nachname → Person, „Normal · …“ →
+Kreatur mit Stufe), Ort-Generator und Beute. Speichern legt einen
+Welteintrag an und öffnet seinen Steckbrief; der Entwurf lebt im
+Modul, beim Erschaffen wird nicht neu gezeichnet.
 Zonenwechsel aus Modulen über das Ereignis `zone-zeigen`, „+ Log“
 über `log-vormerken` (suche.js hört darauf).
 

@@ -2717,3 +2717,21 @@ p.og-vorlesen {
 .ns-haken input { width: 28px; height: 28px; flex: 0 0 auto; margin-top: 2px; }
 .ns-siehe { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .ns-siehe h3 { width: 100%; }
+
+/* Erschaffen in „Nachschlagen“ */
+.kat-erschaffen { --kat: var(--gruen); }
+.ns-erschaffen { display: grid; gap: 14px; }
+.ns-modus { display: flex; flex-wrap: wrap; gap: 6px; }
+.ns-modus button { flex: 1 1 auto; min-height: var(--tipp); }
+.ns-kombis { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px; }
+.ns-kombis button {
+  min-height: var(--tipp); padding: 8px 12px; text-align: left; font: inherit; font-size: 15px; cursor: pointer;
+  background: var(--flaeche); color: var(--text); border: 1px solid var(--linie); border-radius: var(--radius);
+}
+.ns-kombis button.aktiv { border-color: var(--messing); color: var(--messing-hell); }
+.ns-entwurf { display: grid; gap: 10px; padding: 14px; background: var(--flaeche); border: 1px solid var(--linie); border-left: 3px solid var(--gruen); border-radius: var(--radius); }
+.ns-entwurf-reihe { display: flex; flex-wrap: wrap; gap: 10px; }
+.ns-entwurf-reihe .feld { flex: 1 1 160px; }
+.ns-entwurf input, .ns-entwurf select, .ns-entwurf textarea { font-size: 17px; }
+.ns-e-text { resize: none; overflow: hidden; min-height: 88px; }
+.ns-listenkopf .knopf { min-height: var(--tipp); }

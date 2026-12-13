@@ -21,14 +21,22 @@
    davon führt zurück. Der Zustand (wo man gerade ist) lebt nur im
    Modul; neue Daten aus Firestore zeichnen an derselben Stelle neu.
 
-   Gelesen wird über speicher.js (SLNotizen), geschrieben nur beim
-   Abhaken eines Fall-Punkts. Bearbeiten bleibt in Welt (privat)
+   ERSCHAFFEN (eigene Kachel und „+ Neu“ in jeder Liste): spontan
+   etwas anlegen, während die Gruppe wartet. Leerer Eintrag, Würfeln
+   aus den Tabellen des Sets, Ort-Generator, Beute. Gewürfeltes
+   landet in einem Formular, das man noch ändern kann; „Speichern“
+   legt es in Welt (privat) an und öffnet gleich seinen Steckbrief.
+
+   Gelesen wird über speicher.js (SLNotizen), geschrieben beim
+   Abhaken eines Fall-Punkts und beim Erschaffen. Bearbeiten bleibt in Welt (privat)
    (sl.js), dorthin führt „Bearbeiten“. Läuft nur für die echte SL.
    ============================================================ */
 
 import { SLNotizen } from './speicher.js';
-import { $, sicher, sitzung } from './app.js';
-import { ebenenFuer } from './daten/sets.js';
+import { $, sicher, sitzung, status, zufall } from './app.js';
+import { ebenenFuer, setsFuer, eintraegeVon as tabellenEintraege, SETS } from './daten/sets.js';
+import { ortgenHtml, bindeOrtgen } from './ortgen.js';
+import { beuteHtml, bindeBeute } from './beute.js';
 import { ebenenVon, UEBERALL } from './stadtplan.js';
 import { FELD_STIL, KASTEN_TITEL, textMitVerweisen } from './daten/verweise.js';
 import { inDieSzene, weltEintragOeffnen } from './sl.js';
@@ -41,6 +49,19 @@ let abo = null;
 let ort = { kategorie: null, eintrag: null };
 let filter = '';
 let erledigteZeigen = false;
+// Gerade angelegter Eintrag, der noch nicht aus Firestore zurück ist
+let neuId = null;
+// Erschaffen: modus 'eintrag' | 'wuerfeln' | 'ort' | 'beute'. Der
+// Entwurf lebt hier, damit neue Daten aus Firestore (die alles neu
+// zeichnen) nichts Getipptes verwerfen.
+let erschaffen = { modus: 'eintrag', kombi: null, entwurf: leererEntwurf() };
+
+function leererEntwurf(art = 'person') {
+  return { art, titel: '', kurz: '', text: '', tags: '', stufe: 'normal' };
+}
+
+const ARTEN = [['person', 'Person'], ['ort', 'Ort'], ['fraktion', 'Gruppe'], ['kreatur', 'Kreatur'], ['geheimnis', 'Geheimnis'], ['notiz', 'Notiz']];
+const KREATUR_STUFEN = ['schwach', 'normal', 'stark', 'monster'];
 
 /* Die Kacheln. art = Wert von e.art in Welt (privat). */
 const KATEGORIEN = [
@@ -50,7 +71,8 @@ const KATEGORIEN = [
   { schluessel: 'kreatur',   name: 'Kreaturen',   symbol: 'auge',    arten: ['kreatur'] },
   { schluessel: 'geheimnis', name: 'Geheimnisse und Notizen', symbol: 'schluessel', arten: ['geheimnis', 'notiz'] },
   { schluessel: 'fall',      name: 'Fall',        symbol: 'haken' },
-  { schluessel: 'tisch',     name: 'Am Tisch',    symbol: 'tisch' }
+  { schluessel: 'tisch',     name: 'Am Tisch',    symbol: 'tisch' },
+  { schluessel: 'erschaffen', name: 'Erschaffen', symbol: 'stern' }
 ];
 
 /* Kleine Strichsymbole, damit die Kacheln ohne Lesen erkennbar sind.
@@ -62,7 +84,8 @@ const SYMBOL = {
   auge:       '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
   schluessel: '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3"/>',
   haken:      '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12l3 3 5-6"/>',
-  tisch:      '<path d="M3 9h18M5 9v11M19 9v11M7 5h10l2 4H5z"/>'
+  tisch:      '<path d="M3 9h18M5 9v11M19 9v11M7 5h10l2 4H5z"/>',
+  stern:      '<path d="M12 3v18M3 12h18M6 6l12 12M18 6L6 18"/>'
 };
 const symbolHtml = (name) =>
   `<svg class="ns-symbol" viewBox="0 0 24 24" aria-hidden="true">${SYMBOL[name] || ''}</svg>`;
@@ -185,7 +208,11 @@ function zeichnen() {
   if (!b || !gid) return;
   // Während jemand im Filterfeld tippt, nur die Liste tauschen
   if (document.activeElement?.id === 'ns-filter' && ort.kategorie && !ort.eintrag) { listeFuellen(); return; }
+  // Beim Erschaffen nie unter den Fingern neu zeichnen: Generatoren
+  // und Formular halten ihren eigenen Zustand
+  if (ort.kategorie === 'erschaffen' && b.querySelector('.ns-erschaffen')) return;
   const kat = KATEGORIEN.find(k => k.schluessel === ort.kategorie);
+  if (kat?.schluessel === 'erschaffen') { b.innerHTML = erschaffenHtml(); erschaffenVerdrahten(b); verdrahten(b); return; }
   if (!kat) b.innerHTML = kachelnHtml();
   else if (!ort.eintrag) b.innerHTML = listeHtml(kat);
   else b.innerHTML = steckbriefHtml(kat);
@@ -210,6 +237,10 @@ function kachelnHtml() {
     </button>
     <div class="ns-kacheln">
       ${KATEGORIEN.map(k => {
+        if (k.schluessel === 'erschaffen') {
+          return `<button type="button" class="ns-kachel kat-erschaffen" data-ns-kat="erschaffen">
+            ${symbolHtml(k.symbol)}<b>${sicher(k.name)}</b><small>Neu anlegen oder würfeln</small></button>`;
+        }
         const z = eintraegeVon(k);
         const zahl = k.schluessel === 'fall' ? `${z.filter(x => !x.erledigt).length} offen`
           : k.schluessel === 'tisch' ? `${z.filter(x => !x.erledigt).length} im Spiel`
@@ -225,6 +256,7 @@ function listeHtml(kat) {
     ${pfadHtml(kat)}
     <div class="ns-listenkopf">
       <input type="search" id="ns-filter" class="ns-filter" placeholder="In ${sicher(kat.name)} filtern" value="${sicher(filter)}" autocomplete="off">
+      ${kat.arten ? `<button type="button" class="knopf" data-ns-neu="${kat.arten[0]}">+ Neu</button>` : ''}
       ${kat.schluessel === 'fall' || kat.schluessel === 'tisch' ? `<label class="ns-schalter"><input type="checkbox" id="ns-erledigt" ${erledigteZeigen ? 'checked' : ''}>
         ${kat.schluessel === 'fall' ? 'Erledigte zeigen' : 'Ausgeschiedene zeigen'}</label>` : ''}
     </div>
@@ -264,6 +296,7 @@ function listeFuellen() {
 
 function steckbriefHtml(kat) {
   const z = eintraegeVon(kat).find(x => x.id === ort.eintrag);
+  if (!z && ort.eintrag === neuId) return `${pfadHtml(kat, '…')}<p class="leise">Wird gespeichert …</p>`;
   if (!z) { ort.eintrag = null; return listeHtml(kat); }
   if (z.punkt) return fallPunktHtml(kat, z);
   if (z.nsc) return nscHtml(kat, z);
@@ -371,20 +404,27 @@ function nscHtml(kat, z) {
 function verdrahten(b) {
   // Achtung: data-ns-kat landet als dataset.nsKat usw.
   b.querySelectorAll('[data-ns-start]').forEach(k => k.addEventListener('click', () => {
-    ort = { kategorie: null, eintrag: null }; filter = ''; zeichnen();
+    ort = { kategorie: null, eintrag: null }; filter = ''; $('buch-bereich').innerHTML = ''; zeichnen();
   }));
   b.querySelectorAll('[data-ns-kat]').forEach(k => k.addEventListener('click', () => {
     if (ort.kategorie !== k.dataset.nsKat) filter = '';
-    ort = { kategorie: k.dataset.nsKat, eintrag: null }; zeichnen(); window.scrollTo({ top: 0 });
+    ort = { kategorie: k.dataset.nsKat, eintrag: null };
+    $('buch-bereich').innerHTML = '';
+    zeichnen(); window.scrollTo({ top: 0 });
   }));
   b.querySelector('[data-ns-suche]')?.addEventListener('click', () => $('btn-suche')?.click());
+  b.querySelectorAll('[data-ns-neu]').forEach(k => k.addEventListener('click', () => {
+    erschaffen = { modus: 'eintrag', kombi: null, entwurf: leererEntwurf(k.dataset.nsNeu) };
+    ort = { kategorie: 'erschaffen', eintrag: null }; zeichnen(); window.scrollTo({ top: 0 });
+    $('ns-e-titel')?.focus();
+  }));
   $('ns-filter')?.addEventListener('input', e => { filter = e.target.value; listeFuellen(); });
   $('ns-erledigt')?.addEventListener('change', e => { erledigteZeigen = e.target.checked; listeFuellen(); });
 
   b.querySelectorAll('[data-ns-springe]').forEach(k => k.addEventListener('click', () => {
     const art = k.dataset.nsArt;
     const kat = KATEGORIEN.find(x => x.arten?.includes(art)) || KATEGORIEN[4];
-    ort = { kategorie: kat.schluessel, eintrag: k.dataset.nsSpringe }; zeichnen(); window.scrollTo({ top: 0 });
+    ort = { kategorie: kat.schluessel, eintrag: k.dataset.nsSpringe }; $('buch-bereich').innerHTML = ''; zeichnen(); window.scrollTo({ top: 0 });
   }));
   b.querySelectorAll('[data-ns-szene]').forEach(k => k.addEventListener('click', () => inDieSzene(k.dataset.nsSzene)));
   b.querySelectorAll('[data-ns-bearbeiten]').forEach(k => k.addEventListener('click', () => weltEintragOeffnen(k.dataset.nsBearbeiten)));
@@ -402,4 +442,172 @@ function verdrahten(b) {
       p.id === punktId ? { ...p, erledigt: k.checked } : p) }));
     await SLNotizen.aendern(gid, fallId, { abschnitte });
   }));
+}
+
+/* ------------------------------------------------------------
+   Erschaffen
+   ------------------------------------------------------------ */
+
+function erschaffenHtml() {
+  const kat = KATEGORIEN.find(k => k.schluessel === 'erschaffen');
+  const m = erschaffen.modus;
+  const reiter = [['eintrag', 'Eintrag'], ['wuerfeln', 'Würfeln'], ['ort', 'Ort mit Räumen'], ['beute', 'Beute']];
+  let inhalt = '';
+  if (m === 'eintrag') inhalt = entwurfHtml();
+  else if (m === 'wuerfeln') {
+    inhalt = setsFuer(sitzung.gruppe).map((set, nr, alle) => `
+      ${alle.length > 1 ? `<h3 class="ns-gruppe-titel">${sicher(set.name)}</h3>` : ''}
+      <div class="ns-kombis">${set.kombis.map((k, i) => {
+        const schl = `${set.schluessel}:${i}`;
+        return `<button type="button" class="${erschaffen.kombi === schl ? 'aktiv' : ''}" data-ns-kombi="${schl}">${sicher(k.titel)}</button>`;
+      }).join('')}</div>`).join('')
+      + (erschaffen.kombi ? entwurfHtml(true) : '<p class="leise">Tippe auf eine Tabelle. Das Ergebnis kannst du noch ändern und dann speichern.</p>');
+  }
+  else if (m === 'ort') inhalt = ortgenHtml({ id: 'ns-ortgen' });
+  else if (m === 'beute') inhalt = beuteHtml({ id: 'ns-beute' }) + '<p class="leise">Beute wird nicht gespeichert. „Für alle festhalten“ trägt sie auf dem Spieltisch ein.</p>';
+  return `
+    ${pfadHtml(kat)}
+    <div class="ns-erschaffen">
+      <div class="segment ns-modus" role="tablist">
+        ${reiter.map(([s, n]) => `<button type="button" data-ns-modus="${s}" class="${m === s ? 'aktiv' : ''}">${n}</button>`).join('')}
+      </div>
+      ${inhalt}
+    </div>`;
+}
+
+/** Formular für einen neuen Welteintrag (auch für Gewürfeltes) */
+function entwurfHtml(gewuerfelt = false) {
+  const e = erschaffen.entwurf;
+  return `
+    <form class="ns-entwurf" id="ns-entwurf">
+      <div class="ns-entwurf-reihe">
+        <label class="feld"><span>Art</span>
+          <select id="ns-e-art">${ARTEN.map(([s, n]) => `<option value="${s}" ${e.art === s ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+        <label class="feld" id="ns-e-stufe-feld" ${e.art === 'kreatur' ? '' : 'hidden'}><span>Stufe</span>
+          <select id="ns-e-stufe">${KREATUR_STUFEN.map(s => `<option value="${s}" ${e.stufe === s ? 'selected' : ''}>${STUFE_NAME[s]}</option>`).join('')}</select></label>
+      </div>
+      <label class="feld"><span>Name</span>
+        <input type="text" id="ns-e-titel" value="${sicher(e.titel)}" placeholder="z. B. Mira Kesselflick" autocomplete="off"></label>
+      <label class="feld"><span>Auf einen Blick</span>
+        <input type="text" id="ns-e-kurz" value="${sicher(e.kurz)}" placeholder="Ein Satz: wer oder was ist das?" autocomplete="off"></label>
+      <label class="feld"><span>Mehr <small class="leise">(Zeilen wie „Will: …“ oder „Verschweigt: …“ werden eigene Teile)</small></span>
+        <textarea id="ns-e-text" class="ns-e-text" rows="3" placeholder="Will: …&#10;Verschweigt: …">${sicher(e.text)}</textarea></label>
+      <label class="feld"><span>Tags <small class="leise">(Komma getrennt, z. B. Session 2)</small></span>
+        <input type="text" id="ns-e-tags" value="${sicher(e.tags)}" autocomplete="off"></label>
+      <div class="ns-knoepfe">
+        <button type="submit" class="knopf knopf-haupt">Speichern</button>
+        <button type="button" class="knopf" id="ns-e-szene" ${['person', 'kreatur'].includes(e.art) ? '' : 'hidden'}>Speichern und in die Szene</button>
+        ${gewuerfelt ? `<button type="button" class="knopf" data-ns-kombi="${sicher(erschaffen.kombi)}">Nochmal würfeln</button>` : ''}
+        <button type="button" class="knopf" id="ns-e-leeren">Leeren</button>
+      </div>
+    </form>`;
+}
+
+/** Textfeld so hoch wie sein Inhalt, ohne Scrollbalken */
+function autoHoch(feld) {
+  if (!feld) return;
+  feld.style.height = 'auto';
+  feld.style.height = feld.scrollHeight + 2 + 'px';
+}
+
+function erschaffenVerdrahten(b) {
+  // Achtung: data-ns-modus landet als dataset.nsModus
+  b.querySelectorAll('[data-ns-modus]').forEach(k => k.addEventListener('click', () => {
+    erschaffen.modus = k.dataset.nsModus;
+    b.innerHTML = ''; zeichnen();
+  }));
+  b.querySelectorAll('[data-ns-kombi]').forEach(k => k.addEventListener('click', () => {
+    kombiWuerfeln(k.dataset.nsKombi);
+    b.innerHTML = ''; zeichnen();
+  }));
+
+  if (erschaffen.modus === 'ort') {
+    bindeOrtgen(b, { speichern: async (titel, text) => {
+      const id = await SLNotizen.anlegen(gid, { typ: 'welt', art: 'ort', titel, text, kurz: '' });
+      status(`„${titel}“ steht jetzt in Welt (privat)`);
+      oeffnen('ort', id);
+    } });
+  }
+  if (erschaffen.modus === 'beute') bindeBeute(b);
+
+  const form = $('ns-entwurf');
+  if (!form) return;
+  const felder = { art: 'ns-e-art', stufe: 'ns-e-stufe', titel: 'ns-e-titel', kurz: 'ns-e-kurz', text: 'ns-e-text', tags: 'ns-e-tags' };
+  for (const [schl, id] of Object.entries(felder)) {
+    $(id).addEventListener('input', ev => {
+      erschaffen.entwurf[schl] = ev.target.value;
+      if (schl === 'text') autoHoch(ev.target);
+    });
+  }
+  $('ns-e-art').addEventListener('change', ev => {
+    const art = ev.target.value;
+    $('ns-e-stufe-feld').hidden = art !== 'kreatur';
+    $('ns-e-szene').hidden = !['person', 'kreatur'].includes(art);
+  });
+  autoHoch($('ns-e-text'));
+  form.addEventListener('submit', ev => { ev.preventDefault(); entwurfSpeichern(false); });
+  $('ns-e-szene').addEventListener('click', () => entwurfSpeichern(true));
+  $('ns-e-leeren').addEventListener('click', () => {
+    erschaffen.entwurf = leererEntwurf(erschaffen.entwurf.art);
+    erschaffen.kombi = null;
+    b.innerHTML = ''; zeichnen();
+  });
+}
+
+/** Ein Kombiwurf aus dem Set füllt den Entwurf. Die Zuordnung (Name,
+    Gegner, Raum) folgt den Labels der Tabellen wie auf dem Spieltisch. */
+function kombiWuerfeln(schl) {
+  const [setKey, i] = String(schl).split(':');
+  const kombi = SETS[setKey]?.kombis[parseInt(i, 10)];
+  if (!kombi) return;
+  const zeilen = kombi.listen.map(l => ({ label: l.label, wert: zufall(tabellenEintraege(l.pfad)) || '' }));
+  const NAMENSTEILE = ['Vorname', 'Nachname', 'Beiname'];
+  let name = NAMENSTEILE.map(n => zeilen.find(z => z.label === n)?.wert).filter(Boolean).join(' ');
+  let art = name ? 'person' : /raum|ort|haus|laden/i.test(kombi.titel) ? 'ort' : 'notiz';
+  let stufe = 'normal';
+  const gegner = zeilen.find(z => z.label === 'Gegner')?.wert || '';
+  const treffer = gegner.match(/^\s*(Schwach|Normal|Stark|Monster)\s*·\s*(.+)$/i);
+  if (treffer) {
+    stufe = treffer[1].toLowerCase();
+    if (!name) { art = 'kreatur'; name = treffer[2].trim(); }
+  }
+  const rest = zeilen.filter(z => !NAMENSTEILE.includes(z.label) && !(treffer && z.label === 'Gegner'));
+  if (!name) { name = rest[0]?.wert || kombi.titel; rest.shift(); }
+  erschaffen.kombi = schl;
+  erschaffen.entwurf = {
+    ...erschaffen.entwurf,
+    art, stufe,
+    titel: name.length > 70 ? name.slice(0, 67) + '…' : name,
+    kurz: '',
+    text: rest.map(z => `${z.label}: ${z.wert}`).join('\n')
+  };
+}
+
+async function entwurfSpeichern(inSzene) {
+  const e = erschaffen.entwurf;
+  const titel = e.titel.trim();
+  if (!titel) { status('Bitte einen Namen eintragen'); $('ns-e-titel')?.focus(); return; }
+  const daten = {
+    typ: 'welt', art: e.art, titel, kurz: e.kurz.trim(), text: e.text.trim(),
+    tags: e.tags.split(',').map(s => s.trim()).filter(Boolean)
+  };
+  if (e.art === 'kreatur') daten.stufe = e.stufe;
+  const id = await SLNotizen.anlegen(gid, daten);
+  status(`„${titel}“ steht jetzt in Welt (privat)`);
+  erschaffen.entwurf = leererEntwurf(e.art);
+  erschaffen.kombi = null;
+  // Die Kopie in sl.js bekommt den neuen Eintrag über ihr eigenes
+  // Abo; einen Moment warten, bevor „In die Szene“ ihn dort sucht
+  if (inSzene) setTimeout(() => inDieSzene(id), 400);
+  oeffnen(e.art, id);
+}
+
+/** Springt zum Steckbrief eines (neuen) Eintrags */
+function oeffnen(art, id) {
+  neuId = id;
+  const kat = KATEGORIEN.find(k => k.arten?.includes(art)) || KATEGORIEN[4];
+  ort = { kategorie: kat.schluessel, eintrag: id };
+  $('buch-bereich').innerHTML = '';
+  zeichnen();
+  window.scrollTo({ top: 0 });
 }
