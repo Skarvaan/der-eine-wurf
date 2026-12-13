@@ -1464,7 +1464,7 @@ function zeichneWelt(behaelter) {
    Geheimnisse ausplaudern. Gleicher Titel im Weltbuch wird
    übersprungen. */
 async function weltbuchPaketEinspielen(paket, liste) {
-  if (!confirm(`„${paket.paket || 'Paket'}“ ist Spielerwissen: ${liste.length} Einträge landen im Weltbuch, und ALLE in der Runde können sie lesen. Einspielen?`)) return;
+  if (!confirm(`„${paket.paket || 'Paket'}“ ist Spielerwissen: ${liste.length} Einträge landen in „Gemeinsam“ (Weltbuch oder Journal), und ALLE in der Runde können sie lesen. Einspielen?`)) return;
   // Einmal lesen, was schon im Weltbuch steht, dann Abo beenden
   const vorhanden = await new Promise(fertig => {
     let ab = null, erledigt = false;
@@ -1475,17 +1475,23 @@ async function weltbuchPaketEinspielen(paket, liste) {
       setTimeout(() => ab && ab());
     });
   });
-  const titel = new Set(vorhanden.filter(x => x.typ === 'welt').map(x => (x.titel || '').trim().toLowerCase()));
+  // Ein Eintrag darf typ: 'journal' tragen (z. B. die Chronik eines
+  // Abends): Der landet im Journal und in der Chronik „Alles“, nicht
+  // im Weltbuch. Doppelte werden je Typ über den Titel erkannt.
+  const titel = new Set(vorhanden.filter(x => x.typ === 'welt' || x.typ === 'journal').map(x => `${x.typ}|${(x.titel || '').trim().toLowerCase()}`));
   let neu = 0, doppelt = 0;
   for (const e of liste) {
     const t = String(e?.titel || '').trim();
     if (!t) continue;
-    if (titel.has(t.toLowerCase())) { doppelt++; continue; }
-    titel.add(t.toLowerCase());
-    await Geteilt.anlegen(gid, { typ: 'welt', bereich: String(e.bereich || 'Sonstiges'), titel: t, text: String(e.text || ''), bild: '' });
+    const typ = e.typ === 'journal' ? 'journal' : 'welt';
+    if (titel.has(`${typ}|${t.toLowerCase()}`)) { doppelt++; continue; }
+    titel.add(`${typ}|${t.toLowerCase()}`);
+    await Geteilt.anlegen(gid, typ === 'journal'
+      ? { typ, titel: t, text: String(e.text || ''), bild: '' }
+      : { typ, bereich: String(e.bereich || 'Sonstiges'), titel: t, text: String(e.text || ''), bild: '' });
     neu++;
   }
-  status([`${neu} Einträge im Weltbuch`, doppelt && `${doppelt} standen schon drin`].filter(Boolean).join(', '));
+  status([`${neu} Einträge in „Gemeinsam“`, doppelt && `${doppelt} standen schon drin`].filter(Boolean).join(', '));
 }
 
 async function paketEinspielen(roh) {

@@ -433,7 +433,7 @@ Märkte, Ställe) kommt zu den beiden anderen dazu.
 **Spielerpakete fürs Weltbuch:** Ein Paket mit `ziel: 'weltbuch'`
 (Einträge mit `bereich`) landet nach einer Rückfrage direkt in
 `geteilt` als `typ: 'welt'` (`weltbuchPaketEinspielen()` in sl.js),
-gleicher Titel wird übersprungen. Nur reines Spielerwissen hinein.
+gleicher Titel wird übersprungen. Nur reines Spielerwissen hinein. Einträge mit `typ: 'journal'` landen stattdessen im Journal (und damit in der Chronik „Alles“), z. B. die Chronik eines Abends.
 Weltbuch und Welt (privat) zeichnen „Feld: Inhalt“-Zeilen mit
 `feldTextHtml()` aus daten/verweise.js als Tabelle. Cirrusheim-Geld
 (nur im Paket `cirrusheim-spielerwissen.json` der SL): Niete, Rad
