@@ -2540,3 +2540,72 @@ p.og-vorlesen {
 .welt-verteilen { margin-top: 10px; padding: 10px 12px; border-radius: 10px; border: 1px dashed var(--messing); display: grid; gap: 8px; }
 .welt-verteilen p { margin: 0; }
 .welt-verteilen-leute { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+
+/* ============================================================
+   SUCHE UND LOGBUCH (suche.js) — Seitenleiste der SL am Tisch
+   Liegt über allem (auch über der Kopfleiste), damit sie von jeder
+   Zone aus gleich aussieht. Auf dem iPad quer 420 px breit rechts,
+   daneben bleibt der Spieltisch sichtbar; auf dem Handy ganz.
+   ============================================================ */
+.knopf-suche.aktiv { background: var(--messing); color: #17130c; border-color: var(--messing); }
+.suche-leiste {
+  position: fixed; top: 0; right: 0; bottom: 0; z-index: 60;
+  width: min(440px, 100vw);
+  display: flex; flex-direction: column; gap: 10px;
+  padding: calc(10px + env(safe-area-inset-top)) 14px calc(14px + env(safe-area-inset-bottom));
+  background: var(--flaeche); border-left: 1px solid var(--linie);
+  box-shadow: -12px 0 30px rgba(0,0,0,0.45);
+  overflow-y: auto; overscroll-behavior: contain;
+}
+.suche-kopf { display: flex; align-items: center; gap: 8px; }
+.suche-reiter { flex: 1 1 auto; }
+.suche-zu { flex: 0 0 auto; min-width: var(--tipp); min-height: var(--tipp); font-size: 18px; }
+.suche-feld, .log-feld {
+  width: 100%; min-height: var(--tipp); padding: 10px 12px; box-sizing: border-box;
+  font: inherit; font-size: 18px; color: var(--text);
+  background: var(--bg); border: 1px solid var(--messing); border-radius: var(--radius);
+}
+.log-feld { resize: none; }
+.suche-hinweis { margin: 4px 2px; }
+.suche-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.suche-eintrag {
+  --art-farbe: var(--text-leise);
+  border: 1px solid var(--linie); border-left: 4px solid var(--art-farbe);
+  border-radius: var(--radius); background: var(--bg); overflow: hidden;
+}
+.suche-eintrag.art-person   { --art-farbe: var(--genre-mystery); }
+.suche-eintrag.art-ort      { --art-farbe: var(--genre-fantasy); }
+.suche-eintrag.art-kreatur  { --art-farbe: var(--genre-wesen); }
+.suche-eintrag.art-fraktion { --art-farbe: var(--genre-horror); }
+.suche-eintrag.art-geheimnis{ --art-farbe: var(--feld-geheim); }
+.suche-eintrag.art-tisch    { --art-farbe: var(--messing-hell); }
+.suche-eintrag.art-fall     { --art-farbe: var(--kupfer-hell); }
+.suche-eintrag.art-regel    { --art-farbe: var(--blau-hell); }
+.suche-eintrag.art-geteilt  { --art-farbe: var(--weltbuch); }
+.suche-eintrag.erledigt .suche-titel { text-decoration: line-through; opacity: 0.6; }
+.suche-kopfzeile {
+  display: grid; gap: 2px; width: 100%; min-height: var(--tipp); padding: 8px 12px;
+  text-align: left; background: none; border: none; color: var(--text); font: inherit; cursor: pointer;
+}
+.suche-art { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--art-farbe); }
+.suche-titel { font-family: var(--schrift-kopf); font-size: 17px; font-weight: 700; line-height: 1.25; }
+.suche-kurz { font-size: 14px; color: var(--text-leise); line-height: 1.4; }
+.suche-felder { margin: 0; padding: 0 12px 4px; display: grid; gap: 3px; }
+.suche-felder div { display: grid; grid-template-columns: 6.5em 1fr; gap: 8px; font-size: 14px; line-height: 1.4; }
+.suche-felder dt { font-style: italic; font-weight: 700; color: var(--messing-hell); }
+.suche-felder dd { margin: 0; min-width: 0; }
+.suche-felder .feld-geheim dt { color: var(--feld-geheim); }
+.suche-felder .feld-vorlesen dd { font-style: italic; }
+.suche-ganz { padding: 4px 12px 8px; }
+.suche-fuss { display: flex; gap: 6px; padding: 0 12px 10px; }
+.log-form { display: grid; gap: 8px; }
+.log-hilfe { margin: 0; font-size: 13px; }
+.log-kopf { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; }
+.log-kopf h3 { margin: 0; font-family: var(--schrift-kopf); font-size: 17px; color: var(--messing-hell); }
+.log-liste { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 2px; }
+.log-liste li { display: flex; align-items: flex-start; gap: 10px; padding: 6px 0; border-bottom: 1px dotted var(--linie); font-size: 16px; line-height: 1.4; }
+.log-zeit { flex: 0 0 auto; font-family: var(--schrift-notiz); font-size: 13px; color: var(--text-leise); padding-top: 2px; }
+.log-text { flex: 1 1 auto; min-width: 0; }
+.log-unten { margin-top: 12px; display: grid; gap: 8px; }
+.log-alt pre { white-space: pre-wrap; font-family: var(--schrift-notiz); font-size: 13px; color: var(--text-leise); }
+.log-alt-buch { margin-top: 8px; }

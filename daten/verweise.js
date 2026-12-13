@@ -91,6 +91,21 @@ export function textMitVerweisen(roh) {
 
 /* Überschriften der farbigen Kästen in feldTextHtml(). Schlüssel
    sind die Stile, die stilVon() liefert (FELD_STIL in sl.js). */
+/* Welche Felder eines Welteintrags wie aussehen. Die Pakete schreiben
+   ihre Texte als Zeilen „Feld: Inhalt“. „geheim“ = nur SL-Wissen (rot),
+   „kampf“ = brauchst du im Kampf (Messing), „gut“ = friedliche Lösung
+   (grün), „vorlesen“ = darf so an den Tisch. Benutzt von sl.js (Welt
+   privat) und suche.js. */
+export const FELD_STIL = {
+  'Besonderheit': 'kampf', 'Proben': 'kampf', 'Kann': 'kampf',
+  'Ohne Töten': 'gut', 'Gut für': 'nutzen',
+  'Verschweigt': 'geheim', 'Geheimnis': 'geheim', 'Geheim': 'geheim', 'Wahrheit': 'geheim',
+  'SL': 'geheim', 'Im Fall Lenz': 'geheim', 'Später': 'geheim', 'Wenn niemand eingreift': 'geheim',
+  'Spielertext': 'vorlesen', 'Am Tisch': 'tipp',
+  'Wo': '', 'Haken': 'kampf', 'Gefahr': 'kampf', 'Versteckt': 'geheim', 'Lösung': 'geheim', 'Hilfe': 'tipp',
+  'Vorschlag': 'geheim', 'Geben an': 'geben'
+};
+
 const KASTEN_TITEL = {
   vorlesen: 'Zum Vorlesen',
   kampf:    'Im Kampf',

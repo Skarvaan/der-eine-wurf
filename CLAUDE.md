@@ -321,6 +321,20 @@ Wahrheiten über Fälle, keine Geheimnisse von Fraktionen, nichts über
 den Kampagnenbogen. Das Kontextdokument der SL zu Cirrusheim gehört
 NICHT ins Repo.
 
+## Suche und Logbuch (nur SL, `suche.js`)
+
+Knopf „Suche · Log“ in der Kopfleiste (nur echte SL, nicht in der
+Spielersicht) öffnet eine Seitenleiste über allen Zonen. **Suche**:
+ein Feld über Welt (privat), NSC am Spieltisch, Fall-Punkte,
+Logbuch, „Gemeinsam“ und Regeln, Umlaute egal, Personen zuerst.
+Treffer sind Kurzkarten (Kurztext plus bis zu drei Zeilen wie Wirkt,
+Will, Verschweigt), den ganzen Text gibt es per „Ganz lesen“.
+**Logbuch**: Stichworte am Tisch, jede Zeile mit Uhrzeit, Eingabetaste
+notiert, „+ Log“ bei einem Treffer setzt den Namen ein. Liegt in `sl`
+als `typ: 'logbuch'` `{ titel, datum, zeilen: [{ zeit, text }] }`, ein
+Dokument pro Abend, „Alles kopieren“ für die Nachbereitung.
+`FELD_STIL` steht dafür jetzt in daten/verweise.js.
+
 ## Beute-Generator (nur SL)
 
 `beute.js` zeigt auf dem Spieltisch (Karte „Beute“) und unter

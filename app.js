@@ -25,6 +25,7 @@ import { starteGeteilt, beendeGeteilt, geteiltZeigen } from './geteilt.js';
 import { verweisQuelleSetzen, rueckverweiseHtml } from './daten/verweise.js';
 import { starteSL, beendeSL } from './sl.js';
 import { starteSpieltisch, beendeSpieltisch } from './spieltisch.js';
+import { starteSuche, beendeSuche } from './suche.js';
 
 /* ============================================================
    HILFSFUNKTIONEN — werden auch von den anderen Modulen benutzt
@@ -552,7 +553,7 @@ async function werkstattListeZeichnen() {
  */
 function werkstattOeffnen(charakterId) {
   alleAbosBeenden();
-  beendeCharakter(); beendeGeteilt(); beendeSL(); beendeSpieltisch();
+  beendeCharakter(); beendeGeteilt(); beendeSL(); beendeSpieltisch(); beendeSuche();
 
   sitzung.gruppe = null;
   sitzung.istSL = false;
@@ -654,6 +655,7 @@ function gruppeOeffnen(gid) {
       if (sitzung.istSL) {
         starteSpieltisch(gid);
         starteSL(gid);
+        starteSuche(gid);
       } else {
         starteCharakter(gid);
       }
@@ -722,7 +724,7 @@ async function vorschauStarten(uid, name) {
   if (!sitzung.echteSL || !sitzung.gruppe) return;
   await offenesKlaeren();
   const gid = sitzung.gruppe.id;
-  beendeCharakter(); beendeGeteilt(); beendeSL(); beendeSpieltisch();
+  beendeCharakter(); beendeGeteilt(); beendeSL(); beendeSpieltisch(); beendeSuche();
   sitzung.vorschau = { uid, name };
   sitzung.istSL = false;
   rolleAnzeigen();
@@ -746,6 +748,7 @@ async function vorschauBeenden() {
   hausregelBereichZeichnen();
   starteSpieltisch(gid);
   starteSL(gid);
+  starteSuche(gid);
   starteGeteilt(gid);
   zoneWaehlen('zone-tisch');
   status('Zurück in der Spielleitung');
@@ -803,7 +806,7 @@ async function zurZurGruppenwahl() {
   }
 
   alleAbosBeenden();
-  beendeCharakter(); beendeGeteilt(); beendeSL(); beendeSpieltisch();
+  beendeCharakter(); beendeGeteilt(); beendeSL(); beendeSpieltisch(); beendeSuche();
   sitzung.gruppe = null;
   sitzung.istSL = false;
   sitzung.echteSL = false;
@@ -1176,7 +1179,7 @@ Auth.beobachten(async (nutzer) => {
 
   if (!nutzer) {
     alleAbosBeenden();
-    beendeCharakter(); beendeGeteilt(); beendeSL(); beendeSpieltisch();
+    beendeCharakter(); beendeGeteilt(); beendeSL(); beendeSpieltisch(); beendeSuche();
     sitzung.gruppe = null;
     zeigeSchirm('schirm-anmelden');
     return;

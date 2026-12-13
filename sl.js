@@ -27,7 +27,7 @@ import { beuteHtml, bindeBeute } from './beute.js';
 import { ortgenHtml, bindeOrtgen } from './ortgen.js';
 import { druckeCharaktere } from './druckbogen.js';
 import { ATTRIBUTE, FERTIGKEITEN, wertZeile, bindeHilfe } from './daten/werte.js';
-import { textMitVerweisen, verlinkbar, feldTextHtml } from './daten/verweise.js';
+import { textMitVerweisen, verlinkbar, feldTextHtml, FELD_STIL } from './daten/verweise.js';
 import { REGELN } from './daten/regeln.js';
 import { symbol } from './daten/regeln-render.js';
 
@@ -1043,15 +1043,8 @@ const GEGNER_WERTE = (() => {
    „geheim“ = nur SL-Wissen (rot), „kampf“ = brauchst du im Kampf
    (Messing), „gut“ = friedliche Lösung (grün), „vorlesen“ = darf
    so an den Tisch. */
-const FELD_STIL = {
-  'Besonderheit': 'kampf', 'Proben': 'kampf', 'Kann': 'kampf',
-  'Ohne Töten': 'gut', 'Gut für': 'nutzen',
-  'Verschweigt': 'geheim', 'Geheimnis': 'geheim', 'Geheim': 'geheim', 'Wahrheit': 'geheim',
-  'SL': 'geheim', 'Im Fall Lenz': 'geheim', 'Später': 'geheim', 'Wenn niemand eingreift': 'geheim',
-  'Spielertext': 'vorlesen', 'Am Tisch': 'tipp',
-  'Wo': '', 'Haken': 'kampf', 'Gefahr': 'kampf', 'Versteckt': 'geheim', 'Lösung': 'geheim', 'Hilfe': 'tipp',
-  'Vorschlag': 'geheim', 'Geben an': 'geben'
-};
+/* FELD_STIL steht in daten/verweise.js, weil auch die Suche (suche.js)
+   die Felder so einfärbt wie Welt (privat). */
 
 /* Symbol je Art (Pfade aus daten/regeln-render.js), für den Kopf
    der Karte. Hilft beim Überfliegen: Schädel-Gefühl für Kreaturen,
